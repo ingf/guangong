@@ -1199,7 +1199,7 @@ const distH=c=>Math.hypot(c.x-hero.x,c.z-hero.z),angTo=(a,b)=>Math.atan2(b.x-a.x
 const volAt=c=>Math.max(0,Math.min(1,1.12-distH(c)/40));
 let curSpot=null;
 const SPOTS=[{id:'bell',x:-11.5,z:26,r:5.2,label:'敲钟'},{id:'drum',x:11.5,z:26,r:5.2,label:'擂鼓'},{id:'circle',x:HORSE.x,z:HORSE.z,r:7.5,label:'绕赤兔马',on:'停止绕行'},{id:'sit',x:PEACH.x,z:PEACH.z,r:5.5,label:'桃树下坐一坐',on:'起身'},{id:'jiao',x:0,z:4.3,r:5.4,label:'掷筊问事',on:'再掷一次'},{id:'wine',x:0,z:-1.2,r:2.7,label:'敬酒'},{id:'wish',x:-8.6,z:32,r:4.2,label:'许愿牌'},{id:'lantern',x:8.6,z:32,r:4.2,label:'放孔明灯'}];
-function refreshCtx(force){let best=null,bd=1e9;if(!st.lock)for(const s of SPOTS){const d=Math.hypot(hero.x-s.x,hero.z-s.z);if(d<s.r&&d<bd){best=s;bd=d;}}
+function refreshCtx(force){let best=null,bd=1e9;if(!st.lock&&!tp.cine)for(const s of SPOTS){const d=Math.hypot(hero.x-s.x,hero.z-s.z);if(d<s.r&&d<bd){best=s;bd=d;}}
  if(best!==curSpot||force){curSpot=best;const e=$('#ctx');if(best){e.style.display='block';e.textContent=(st.mode===best.id&&best.on)?best.on:best.label;}else e.style.display='none';}}
 function setMode(m){st.mode=m;$('#a-bow').classList.toggle('on',m==='kneel');$('#a-bow em').textContent=m==='kneel'?'停下':'跪拜';for(const id of['incense','qian'])$('#a-'+id).classList.toggle('on',m===id);refreshCtx(true);}
 function setGaze(on){if(on&&hero.z>11.6){toast('神像在殿内 · 请先入殿');return;}tp.gaze=on;$('#bgaze').textContent=on?'退后':'瞻仰';}
@@ -1352,7 +1352,7 @@ function sPour(B,t,dur){const c=B.ctx,s=c.createBufferSource();s.buffer=B.noise;
 // 许愿牌
 const RK={x:-8.6,z:31.2},WKEY='guandi_wishes_v1',WCELL=[3,4,11,12,2,5,10,13,1,6,9,14,0,7,8,15];let myWishes=[],wAtlas=null,wCtx=null,wPlq=[];
 // 心愿牌档位：木牌免费；红绸、金牌走假付费（只记意向，不收钱）
-const WTIER={wood:{n:'木牌',p:0,d:7,r:0},red:{n:'红绸牌',p:6,d:30,r:1,desc:'红绸金字，挂在许愿架正中，展示 30 天'},gold:{n:'金牌',p:30,d:365,r:2,desc:'鎏金心愿牌，挂在许愿架最高处，展示一年'}};let wTier='wood';
+const WTIER={wood:{n:'木牌',p:0,d:7,r:0},red:{n:'红绸牌',p:6,d:30,r:1,desc:'红绸金字 · 挂上时红光迸发 · 牌身带红色光晕 · 挂在许愿架正中 30 天'},gold:{n:'金牌',p:30,d:365,r:2,desc:'鎏金心愿牌 · 天降金色光柱 · 空中现出「如愿」金字 · 牌身常年发光 · 挂在最高处一年'}};let wTier='wood';
 const DAY=864e5,wAlive=w=>Date.now()-w.ts<WTIER[w.k].d*DAY,ymd=ts=>{const d=new Date(ts);return`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;};
 try{const a=JSON.parse(localStorage.getItem(WKEY)||'[]');if(Array.isArray(a))myWishes=a.filter(w=>w&&typeof w.t==='string').map(w=>({t:w.t.slice(0,40),n:String(w.n||'').slice(0,24),d:String(w.d||'').slice(0,12),k:WTIER[w.k]?w.k:'wood',ts:+w.ts||Date.now(),f:w.f?1:0})).slice(-30);}catch(e){}
 const saveWishes=()=>{try{localStorage.setItem(WKEY,JSON.stringify(myWishes));return true;}catch(e){return false;}};
@@ -1366,7 +1366,7 @@ function drawPlq(cell,w){const g=wCtx,x=(cell%8)*128,y=Math.floor(cell/8)*256,C=
  g.fillStyle=C[2];g.textAlign='center';g.textBaseline='middle';g.font=`28px ${KAI}`;let s=w.t.replace(/\s+/g,'');if(s.length>12)s=s.slice(0,11)+'…';const cols=s.length>6?2:1;
  for(let i=0;i<s.length;i++){const c=Math.floor(i/6),r=i%6;g.fillText(s[i],x+(cols===2?(c?40:88):64),y+52+r*29);}
  g.font=`13px ${SONG}`;g.fillStyle='#7a4a20';g.fillText((w.n||'').split(' ')[0].slice(0,8),x+64,y+236);if(w.me){g.fillStyle='#c8201a';g.fillRect(x+100,y+212,18,18);g.fillStyle='#f6e3b4';g.font=`13px ${KAI}`;g.fillText('愿',x+109,y+222);}}
-function redrawRack(){const l=rackList();for(let i=0;i<16;i++)drawPlq(WCELL[i],l[i]);wAtlas.needsUpdate=true;}
+function redrawRack(){const l=rackList();for(let i=0;i<16;i++)drawPlq(WCELL[i],l[i]);wAtlas.needsUpdate=true;rackGlow();}
 function buildWish(){const Y=scene,red=Lam(0xa83426),wood=Lam(0x6a4024),tile=Lam(0x2c7560,{side:THREE.DoubleSide});
  const A=(geo,mat,x,y,z,p=Y)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m;};
  for(const s of[-1,1]){A(new THREE.CylinderGeometry(.09,.11,2.4,8),red,RK.x+s*2.2,1.2,RK.z);A(new THREE.CylinderGeometry(.2,.24,.2,8),Lam(0xbdb6a6),RK.x+s*2.2,.1,RK.z);obs(RK.x+s*2.2,RK.z,.3);obs(RK.x+s*1.1,RK.z,.35);}obs(RK.x,RK.z,.35);
@@ -1378,20 +1378,20 @@ function buildWish(){const Y=scene,red=Lam(0xa83426),wood=Lam(0x6a4024),tile=Lam
   A(pg,pm,0,-.31,.02,grp).castShadow=false;A(new THREE.BoxGeometry(.3,.5,.03),bk,0,-.31,0,grp);A(new THREE.BoxGeometry(.015,.08,.015),rb,0,-.03,0,grp);
   const ph=cell*1.7;anim.push(t=>{grp.rotation.z=Math.sin(t*1.3+ph)*.05;grp.rotation.x=Math.sin(t*.9+ph)*.04;});wPlq[cell]=grp;}
  for(let i=0;i<6;i++){const a=i*1.05,gp=new THREE.Group();gp.position.set(-6.8+Math.sin(a)*.9,2.0+((i*7)%3)*.12,35.4+Math.cos(a)*.9);gp.rotation.y=a;scene.add(gp);A(new THREE.BoxGeometry(.16,.26,.02),bk,0,-.3,0,gp);A(new THREE.BoxGeometry(.012,.36,.012),rb,0,-.02,0,gp);const ph=i*2.1;anim.push(t=>{gp.rotation.z=Math.sin(t*1.5+ph)*.12;});}
- $('#wclose').onclick=()=>{$('#wish').classList.remove('show');if(st.mode==='wish'){stopHero();hint();}};
+ rackGlow();$('#wclose').onclick=()=>{$('#wish').classList.remove('show');if(st.mode==='wish'){stopHero();hint();}};
  const tierUI=()=>{const e=$('#wtier');e.textContent='';for(const id in WTIER){const T_=WTIER[id],b=document.createElement('button');b.className=id===wTier?'on':'';b.innerHTML=`${T_.n}<small>${T_.p?'¥'+T_.p+' · ':'免费 · '}挂 ${T_.d>=365?'一年':T_.d+' 天'}</small>`;b.onclick=()=>{wTier=id;tierUI();};e.append(b);}};wishUI=tierUI;
  $('#wadd').onclick=async()=>{const v=$('#win').value.replace(/\s+/g,' ').trim().slice(0,40);if(!v){toast('先写下一句心愿');return;}
   const tier=wTier,T_=WTIER[tier];if(T_.p&&!await paywall(`心愿${T_.n}`,T_.p,T_.desc))return;
   const d=new Date();myWishes.push({t:v,n:me.str,d:ymd(d),k:tier,ts:d.getTime(),f:0});if(myWishes.length>30)myWishes.shift();
   const saved=saveWishes();$('#win').value='';$('#win').blur();wTier='wood';redrawRack();$('#wish').classList.remove('show');
-  const k=hero.tok;hero.t.arms=1;hero.t.bow=.5;const gp=wPlq[WCELL[rackList().findIndex(w=>w.me&&w.ts===d.getTime())]]||wPlq[WCELL[0]];tw(1.2,q=>{gp.scale.setScalar(1+.8*Math.sin(q*Math.PI));},eout);play(sClack,.6);play(sQing,880,.4);
+  const k=hero.tok;hero.t.arms=1;hero.t.bow=.5;const gp=wPlq[WCELL[rackList().findIndex(w=>w.me&&w.ts===d.getTime())]]||wPlq[WCELL[0]];tw(1.2,q=>{gp.scale.setScalar(1+.8*Math.sin(q*Math.PI));},eout);play(sClack,.6);play(sQing,880,.4);wishFX(tier,gp);
   rite('许愿',tier==='gold'?'鎏金高悬 · 此愿一年常在':tier==='red'?'红绸系愿 · 三十日常挂':'心诚则灵 · 此牌挂七日');
-  toast(saved?`${T_.n}已挂上 · 展示到 ${ymd(d.getTime()+T_.d*DAY)} · 七日后回来看看是否如愿`:'许愿牌已挂上（本机无法保存，离开后会消失）',5600);setTimeout(()=>{if(hero.tok===k){stopHero();hint();}},2200);};}
+  toast(saved?`${T_.n}已挂上 · 展示到 ${ymd(d.getTime()+T_.d*DAY)} · 七日后回来看看是否如愿`:'许愿牌已挂上（本机无法保存，离开后会消失）',5600);wait(tier==='gold'?5:2.2).then(()=>{if(hero.tok===k){stopHero();hint();}});};}
 let wishUI=()=>{};
 // 还愿：如愿后回来答谢，顺带推荐换金牌
 async function huanYuan(idx){const w=myWishes[idx];if(!w||w.f)return;$('#wish').classList.remove('show');
- if(w.k!=='gold'&&await paywall('还愿金牌',WTIER.gold.p,'把这块心愿换成鎏金还愿牌，挂在最高处一年，让后来人看见你的好消息')){w.k='gold';w.ts=Date.now();}
- w.f=1;saveWishes();redrawRack();rite('还愿','所愿得遂 · 叩谢关圣');play(sBell,.6);play(sQing,784,.5);toast('已还愿 · 可去大殿上一炷香、敬三爵酒，答谢关圣成全',5600);}
+ if(w.k!=='gold'&&await paywall('还愿金牌',WTIER.gold.p,'把这块心愿换成鎏金还愿牌 · 天降金色光柱 · 空中现出「如愿」金字 · 挂在最高处一年，让后来人看见你的好消息')){w.k='gold';w.ts=Date.now();}
+ w.f=1;saveWishes();redrawRack();if(w.k==='gold'){const i=rackList().findIndex(x=>x.me&&x.ts===w.ts);wishFX('gold',wPlq[WCELL[Math.max(0,i)]]);}rite('还愿','所愿得遂 · 叩谢关圣');play(sBell,.6);play(sQing,784,.5);toast('已还愿 · 可去大殿上一炷香、敬三爵酒，答谢关圣成全',5600);}
 function wishPanel(){wishUI();const L_=$('#wlist');L_.textContent='';const mk=(w,idx)=>{const d=document.createElement('div');d.className='wp'+(w.me?' me':'')+(w.k&&w.k!=='wood'?' '+w.k:'');const p=document.createElement('p');p.textContent=w.t;const i=document.createElement('i');
   i.textContent=w.me?`我 · ${WTIER[w.k].n} · ${w.d}`+(wAlive(w)?` · 挂到 ${ymd(w.ts+WTIER[w.k].d*DAY)}`:' · 已到期取下'):w.n+(w.d?' · '+w.d:'');d.append(p,i);
   if(w.me){const b=document.createElement('b');b.textContent='取下';b.onclick=()=>{myWishes.splice(idx,1);saveWishes();redrawRack();wishPanel();};d.append(b);
@@ -1410,9 +1410,52 @@ function paywall(item,price,desc){price=Math.round(price*100)/100;payEv(item,pri
   $('#ptry').onclick=()=>{payEv(item,price,'trial');done(true);};$('#pno').onclick=()=>{payEv(item,price,'cancel');done(false);};
   P.onclick=e=>{if(e.target===P){payEv(item,price,'cancel');done(false);}};});}
 
+/* ---------- 付费特效：火花粒子 / 天降光柱 / 空中大字 / 光晕 / 青龙 ---------- */
+let SP=null,haloTex=null,pilTex=null;const FXC={gold:[3.2,2.1,.5],lotus:[3,1.1,1.7],dragon:[.5,2.6,2],red:[3,.55,.35],paper:[2.6,1.4,.5]};
+function buildSparks(){if(SP)return;const N=900,g=new THREE.BufferGeometry(),pos=new Float32Array(N*3).fill(-999),col=new Float32Array(N*3);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+ const[c,x]=cv(64,64),rg=x.createRadialGradient(32,32,0,32,32,32);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.25,'rgba(255,255,255,.7)');rg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=rg;x.fillRect(0,0,64,64);
+ const P=new THREE.Points(g,new THREE.PointsMaterial({size:.16,map:tex(c,{srgb:false}),vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));P.frustumCulled=false;P.renderOrder=5;scene.add(P);
+ SP={N,g,pos,col,v:new Float32Array(N*3),c0:new Float32Array(N*3),life:new Float32Array(N),max:new Float32Array(N),gr:new Float32Array(N),dr:new Float32Array(N),i:0};}
+function spark(x,y,z,vx,vy,vz,c,life,gr=-.6,dr=.95){const S=SP;if(!S)return;const i=S.i,o=i*3;S.i=(i+1)%S.N;S.pos[o]=x;S.pos[o+1]=y;S.pos[o+2]=z;S.v[o]=vx;S.v[o+1]=vy;S.v[o+2]=vz;S.c0[o]=c[0];S.c0[o+1]=c[1];S.c0[o+2]=c[2];S.life[i]=S.max[i]=life;S.gr[i]=gr;S.dr[i]=dr;}
+function burst(x,y,z,c,n,sp,life=2.2){for(let k=0;k<n;k++){const u=R(-1,1),a=R(0,6.283),s=Math.sqrt(1-u*u),v=sp*R(.55,1);spark(x,y,z,Math.cos(a)*s*v,u*v+sp*.15,Math.sin(a)*s*v,c,life*R(.7,1.15),-1.1,.955);}}
+function sparkTick(dt){const S=SP;if(!S)return;for(let i=0;i<S.N;i++){if(S.life[i]<=0)continue;S.life[i]-=dt;const o=i*3;if(S.life[i]<=0){S.pos[o+1]=-999;S.col[o]=S.col[o+1]=S.col[o+2]=0;continue;}
+ const d=Math.pow(S.dr[i],dt*60);S.v[o]*=d;S.v[o+1]=S.v[o+1]*d+S.gr[i]*dt;S.v[o+2]*=d;S.pos[o]+=S.v[o]*dt;S.pos[o+1]+=S.v[o+1]*dt;S.pos[o+2]+=S.v[o+2]*dt;
+ const k=S.life[i]/S.max[i],f=Math.min(1,k*1.6)*(.75+.25*Math.sin(S.life[i]*30+i));S.col[o]=S.c0[o]*f;S.col[o+1]=S.c0[o+1]*f;S.col[o+2]=S.c0[o+2]*f;}
+ S.g.attributes.position.needsUpdate=true;S.g.attributes.color.needsUpdate=true;}
+function halo(c,s){if(!haloTex){const[cc,x]=cv(128,128),rg=x.createRadialGradient(64,64,0,64,64,64);rg.addColorStop(0,'rgba(255,255,255,.85)');rg.addColorStop(.3,'rgba(255,255,255,.32)');rg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=rg;x.fillRect(0,0,128,128);haloTex=tex(cc,{srgb:false});}
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:new THREE.Color(c[0],c[1],c[2]).multiplyScalar(.3),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.set(s,s,1);return sp;}
+// 天降光柱：从高空落到 (x,y0,z)，带上升火星
+function pillar(x,y0,z,c,h=34,dur=3.8){if(!pilTex){const[cc,g]=cv(4,256),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.75,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=gr;g.fillRect(0,0,4,256);pilTex=tex(cc,{srgb:false});}
+ const m=new THREE.MeshBasicMaterial({map:pilTex,color:new THREE.Color(c[0],c[1],c[2]).multiplyScalar(.28),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),o=new THREE.Mesh(new THREE.CylinderGeometry(.32,.55,h,20,1,true),m);o.position.set(x,y0+h/2,z);scene.add(o);
+ for(let i=0;i<50;i++)spark(x+R(-.6,.6),y0+R(0,5),z+R(-.6,.6),R(-.2,.2),R(.6,2.6),R(-.2,.2),c,R(1.2,2.6),.15,.97);
+ return tw(dur,q=>{m.opacity=Math.min(1,q*5)*(1-q);o.scale.x=o.scale.z=.6+q*.9;o.rotation.y=q*2;}).then(()=>{scene.remove(o);o.geometry.dispose();m.dispose();});}
+// 空中现字：由小放大，停留后上浮淡出
+function skyWord(word,c,x,y,z,size=3){const[cc,g]=cv(512,256),hex=k=>Math.min(255,Math.round(255*Math.min(1,c[k]/3.2)));g.font=`190px ${KAI}`;g.textAlign='center';g.textBaseline='middle';
+ g.shadowColor=`rgba(${hex(0)},${hex(1)},${hex(2)},1)`;g.shadowBlur=40;g.lineJoin='round';g.lineWidth=18;g.strokeStyle='#5a0c06';g.strokeText(word,256,136);g.shadowBlur=0;
+ const gr=g.createLinearGradient(0,50,0,220);gr.addColorStop(0,'#fff6c8');gr.addColorStop(.5,`rgb(${hex(0)},${hex(1)},${hex(2)})`);gr.addColorStop(1,'#b86a10');g.fillStyle=gr;g.fillText(word,256,136);g.lineWidth=3;g.strokeStyle='#fff2c0';g.strokeText(word,256,136);
+ const m=new THREE.SpriteMaterial({map:tex(cc),transparent:true,opacity:0,depthWrite:false,depthTest:false}),s=new THREE.Sprite(m);s.renderOrder=9;s.position.set(x,y,z);scene.add(s);const hl=halo(c,1);hl.renderOrder=8;hl.material.depthTest=false;hl.position.copy(s.position);scene.add(hl);
+ return tw(5.5,q=>{const e=q<.22?eout(q/.22):1,sc=size*(.35+.65*e);s.scale.set(sc*2,sc,1);hl.scale.set(sc*3,sc*2,1);m.opacity=q<.08?q/.08:q<.65?1:1-(q-.65)/.35;hl.material.opacity=m.opacity*.8;s.position.y=hl.position.y=y+q*1.2;},q=>q).then(()=>{scene.remove(s);scene.remove(hl);m.map.dispose();m.dispose();hl.material.dispose();});}
+// 全屏辉光一下
+function glory(s=1,dur=3){const b0=.34;tw(dur,q=>{const e=Math.sin(q*Math.PI);finalPass.uniforms.flash.value=.05*e*s;bloom.strength=b0+.4*e*s;}).then(()=>{bloom.strength=b0;finalPass.uniforms.flash.value=0;});}
+function mkDragon(){const m=new THREE.MeshStandardMaterial({color:0x1a9a6a,emissive:new THREE.Color(.1,.75,.5),emissiveIntensity:.45,roughness:.3,metalness:.45}),geo=new THREE.SphereGeometry(.15,8,6),segs=[],g=new THREE.Group();
+ const fin=new THREE.ConeGeometry(.05,.16,4),fm2=new THREE.MeshStandardMaterial({color:0xe0b040,emissive:0xffc040,emissiveIntensity:.6,metalness:.6,roughness:.3});
+ for(let i=0;i<40;i++){const s=new THREE.Mesh(geo,m);s.scale.setScalar(i===0?1.8:Math.max(.25,1.2-i/38));if(i>1&&i%2===0){const f=new THREE.Mesh(fin,fm2);f.position.y=.15;s.add(f);}g.add(s);segs.push(s);}
+ const hm=new THREE.MeshStandardMaterial({color:0xd8b060,emissive:0xffd070,emissiveIntensity:.9}),horn=new THREE.ConeGeometry(.035,.2,5);for(const sx of[-1,1]){const h=new THREE.Mesh(horn,hm);h.position.set(sx*.06,.1,.05);h.rotation.x=-.7;segs[0].add(h);}
+ const em=new THREE.MeshBasicMaterial({color:new THREE.Color(3,2.4,.6)});for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.022,6,4),em);e.position.set(sx*.07,.03,-.08);segs[0].add(e);}
+ g.visible=false;scene.add(g);return{g,segs,m};}
+const FXW={gold:'忠義',lotus:'清心',dragon:'龍騰'};
+const FXD={lotus:'莲瓣绽开，一路花雨飘落，升空后绽放「清心」二字',gold:'金色流光拖尾，升空后金花绽放，现出「忠义」金字',dragon:'一条青龙盘灯而上，龙息点点，升空后现出「龙腾」二字'};
+// 许愿牌挂上时的特效（金牌：光柱 + 金花 +「如愿」；红绸：红光迸发）
+function wishFX(tier,gp){if(tier==='wood'||!gp)return;const p=gp.getWorldPosition(V3()),c=FXC[tier==='gold'?'gold':'red'];
+ if(tier==='gold'){const cn=cine([RK.x-.9,3.1,RK.z+3.6],[RK.x,2.7,RK.z],52);tp.cine=cn;wait(4.8).then(()=>{if(tp.cine===cn)tp.cine=null;});pillar(p.x,0,p.z+.15,c,30,4);skyWord('如願',c,RK.x,3.05,RK.z-.6,1.25);glory(1);play(sBell,.5);}else glory(.45);
+ burst(p.x,p.y-.3,p.z+.2,c,tier==='gold'?140:80,3,1.8);}
+let rackHalos=[];
+function rackGlow(){if(!wPlq.length)return;for(const h of rackHalos)h.grp.remove(h.sp);rackHalos=[];const l=rackList();
+ for(let i=0;i<16;i++){const w=l[i];if(!w||!w.me||w.k==='wood')continue;const grp=wPlq[WCELL[i]],sp=halo(FXC[w.k==='gold'?'gold':'red'],w.k==='gold'?1.1:.8);sp.position.set(0,-.31,-.05);grp.add(sp);rackHalos.push({grp,sp,gold:w.k==='gold'});}}
+
 /* ---------- 孔明灯 ---------- */
 const LT={x:8.6,z:31.2},LKEY='guandi_lantern_v1',LPKEY='guandi_lamps_v1';
-const LSTY={paper:{n:'纸灯',p:0,c:['#f0b45a','#d0602a'],ink:'#6a1206',m:'愿'},lotus:{n:'莲花灯',p:3,c:['#f4a0b8','#d04a74'],ink:'#5a0a24',m:'莲'},gold:{n:'关帝金灯',p:6,c:['#f0c030','#c07a08'],ink:'#7a0a04',m:'關'},dragon:{n:'青龙灯',p:6,c:['#70c8a0','#1a7a5c'],ink:'#06281c',m:'龍'}};
+const LSTY={paper:{n:'纸灯',p:0,fx:'素灯',c:['#f0b45a','#d0602a'],ink:'#6a1206',m:'愿'},lotus:{n:'莲花灯',p:3,fx:'花雨',c:['#f4a0b8','#d04a74'],ink:'#5a0a24',m:'莲'},gold:{n:'关帝金灯',p:6,fx:'金光',c:['#f0c030','#c07a08'],ink:'#7a0a04',m:'關'},dragon:{n:'青龙灯',p:6,fx:'青龙',c:['#70c8a0','#1a7a5c'],ink:'#06281c',m:'龍'}};
 const LMODE={fly:{n:'放飞',p:0,d:0,s:'随风上天'},l7:{n:'长明 7天',p:9.9,d:7,s:'挂大殿檐下'},l30:{n:'长明 30天',p:29,d:30,s:'挂大殿檐下'},l365:{n:'长明 1年',p:99,d:365,s:'挂大殿檐下'}};
 const FAKEL=[['爸妈身体健康','paper'],['生意兴隆','gold'],['一家平安','lotus'],['金榜题名','dragon'],['兄弟同心','gold'],['早日团圆','lotus'],['万事顺遂','paper'],['前程似锦','dragon'],['岁岁平安','paper'],['心想事成','paper']];
 // 檐下长明灯挂点（前廊柱 z=14.35 之间，檐口高 5.8 以下）
@@ -1436,22 +1479,30 @@ function mkLantern(sty,text,forN,glow=1){if(!LGEO.body){LGEO.body=lathe([[.25,-.
  const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({map:lanTex(sty,text,forN),emissiveMap:lanTex(sty,text,forN),color:0x303030,emissive:0xffffff,emissiveIntensity:glow,roughness:.85,side:THREE.DoubleSide,transparent:true,opacity:1});
  add(g,LGEO.body,mat,0,0,0,false);const fm=new THREE.MeshBasicMaterial({color:new THREE.Color(3.2,1.5,.45),transparent:true,opacity:1});const flame=add(g,LGEO.fl,fm,0,-.3,0,false);
  add(g,LGEO.ring,MAT.dark,0,-.42,0,false);
- if(sty==='lotus'){const pm=new THREE.MeshStandardMaterial({color:0xf08aa8,emissive:0xe86a8c,emissiveIntensity:.5,roughness:.7});for(let i=0;i<8;i++){const a=i/8*Math.PI*2,p=add(g,LGEO.pet,pm,Math.sin(a)*.3,-.42,Math.cos(a)*.3,false);p.rotation.set(Math.cos(a)*.9,0,-Math.sin(a)*.9);}}
- return{g,mat,fm,flame};}
+ const pets=[];if(sty==='lotus'){const pm=new THREE.MeshStandardMaterial({color:0xf08aa8,emissive:0xe86a8c,emissiveIntensity:.5,roughness:.7});for(let i=0;i<8;i++){const a=i/8*Math.PI*2,p=add(g,LGEO.pet,pm,Math.sin(a)*.3,-.42,Math.cos(a)*.3,false);p.rotation.set(Math.cos(a)*.9,0,-Math.sin(a)*.9);p.userData.a=a;pets.push(p);}}
+ return{g,mat,fm,flame,pets};}
+const openPets=(L0,q)=>{for(const p of L0.pets){const a=p.userData.a,r=.2+q*1.1;p.rotation.set(Math.cos(a)*r,0,-Math.sin(a)*r);}};
 // 放飞中的灯：上升、随风漂、慢转，高处渐隐
-function launch(L0,x,z,y,o={}){const f={...L0,x,z,y,vy:o.vy||R(.75,1.05),ph:R(0,6.28),wx:R(.18,.42),age:0,max:o.max||80,fade:o.fade||0};L0.g.position.set(x,y,z);if(!L0.g.parent)scene.add(L0.g);lanFly.push(f);return f;}
+function launch(L0,x,z,y,o={}){const f={...L0,sty:o.sty,fx:!!o.fx,dragon:o.dragon||null,x,z,y,vy:o.vy||R(.75,1.05),ph:R(0,6.28),wx:R(.18,.42),age:0,max:o.max||80,fade:o.fade||0};L0.g.position.set(x,y,z);if(!L0.g.parent)scene.add(L0.g);lanFly.push(f);return f;}
 function lanTick(t,dt){
  for(let i=lanFly.length-1;i>=0;i--){const f=lanFly[i];f.age+=dt;f.y+=f.vy*dt*Math.min(1,f.age/2.5+.15);f.x+=(f.wx+.15*Math.sin(t*.4+f.ph))*dt;f.z+=.12*Math.cos(t*.3+f.ph)*dt;
   f.g.position.set(f.x+Math.sin(t*.8+f.ph)*.08,f.y,f.z);f.g.rotation.y+=dt*.15;f.g.rotation.z=Math.sin(t*1.1+f.ph)*.06;
   const op=Math.min(f.fade?Math.min(1,f.age/f.fade):1,1-Math.max(0,(f.y-f.max*.6)/(f.max*.4)));f.mat.opacity=f.fm.opacity=Math.max(0,op);f.flame.scale.setScalar(1+.15*Math.sin(t*13+f.ph));
-  if(f.y>f.max||op<=0&&f.age>3){scene.remove(f.g);f.mat.dispose();f.fm.dispose();lanFly.splice(i,1);}}
+  const P=f.g.position,rate=(f.fx?1:.25)*op;
+  if(f.sty==='gold'&&Math.random()<rate*2.5)for(let j=0;j<2;j++)spark(P.x+R(-.25,.25),P.y-.45,P.z+R(-.25,.25),R(-.15,.15),R(-.7,-.25),R(-.15,.15),FXC.gold,R(1,2.2),-.35,.97);
+  if(f.sty==='lotus'&&Math.random()<rate*1.6)spark(P.x+R(-.35,.35),P.y-.4,P.z+R(-.35,.35),R(-.3,.3),R(-.3,0),R(-.3,.3),FXC.lotus,R(2,3.2),-.18,.985);
+  if(f.dragon){const D=f.dragon,a0=t*2.4;D.g.visible=op>.05;for(let j=0;j<D.segs.length;j++){const a=a0-j*.26,r=.9+.08*Math.sin(t*3-j*.5);D.segs[j].position.set(P.x+Math.sin(a)*r,P.y+.6-j*.055+.08*Math.sin(t*4-j*.6),P.z+Math.cos(a)*r);}
+   const h=D.segs[0];h.lookAt(D.segs[1].position);if(Math.random()<.7*op)spark(h.position.x,h.position.y,h.position.z,R(-.25,.25),R(-.1,.35),R(-.25,.25),FXC.dragon,R(.6,1.3),.05,.95);}
+  if(f.y>f.max||op<=0&&f.age>3){scene.remove(f.g);f.mat.dispose();f.fm.dispose();if(f.dragon){scene.remove(f.dragon.g);f.dragon.m.dispose();}lanFly.splice(i,1);}}
  // 满天灯：庙外不时有别人放的灯升起来（假数据）
- if(st.entered&&t>nextAmb&&lanFly.length<9){nextAmb=t+R(9,20);const[tx,sty]=pick(FAKEL),a=R(0,6.283),r=R(28,60);launch(mkLantern(sty,tx,'',1),Math.sin(a)*r,22+Math.cos(a)*r,R(9,15),{vy:R(.6,.9),max:70,fade:3});}
- for(const l of lampG)l.g.rotation.z=Math.sin(t*.7+l.ph)*.03;}
+ if(st.entered&&t>nextAmb&&lanFly.length<9){nextAmb=t+R(9,20);const[tx,sty]=pick(FAKEL),a=R(0,6.283),r=R(28,60);launch(mkLantern(sty,tx,'',1),Math.sin(a)*r,22+Math.cos(a)*r,R(9,15),{vy:R(.6,.9),max:70,fade:3,sty});}
+ for(const l of lampG){l.g.rotation.z=Math.sin(t*.7+l.ph)*.03;if(l.me&&Math.random()<dt*(l.year?6:1.5)){const P=l.g.position;spark(P.x+R(-.3,.3),P.y+R(-.3,.3),P.z+.3,R(-.1,.1),R(.2,.6),R(0,.15),FXC[l.s],R(1,2),.05,.97);}}
+ for(const h of rackHalos)if(h.gold&&Math.random()<dt*2.5){const p=h.grp.getWorldPosition(V3());spark(p.x+R(-.2,.2),p.y-.3+R(-.25,.25),p.z+.1,0,R(.1,.4),R(0,.1),FXC.gold,R(.8,1.6),.05,.97);}
+ sparkTick(dt);}
 function hangLamps(){for(const l of lampG)scene.remove(l.g);lampG=[];const mine=myLamps.filter(lampAlive).slice(-LAMP_SLOTS.length).reverse();
  LAMP_SLOTS.forEach(([x,y,z],i)=>{const m=mine[i],o=m||{t:FAKEL[(i*3)%FAKEL.length][0],s:FAKEL[(i*3)%FAKEL.length][1]};if(!m&&i%2)return;   // 空位只挂一半示例灯
-  const L0=mkLantern(o.s,o.t,o.f,m?1.05:.6);L0.g.position.set(x,y,z);L0.g.scale.setScalar(.85);add(L0.g,new THREE.CylinderGeometry(.006,.006,1.2,4),MAT.dark,0,1.2,0,false);scene.add(L0.g);lampG.push({...L0,ph:i*1.3,me:!!m});});}
-function buildLantern(){const Y=scene,stone=Lam(0xbdb6a6),wood=Lam(0x6a4024);
+  const L0=mkLantern(o.s,o.t,o.f,m?1.05:.6);L0.g.position.set(x,y,z);L0.g.scale.setScalar(.85);add(L0.g,new THREE.CylinderGeometry(.006,.006,1.2,4),MAT.dark,0,1.2,0,false);if(m){openPets(L0,1);L0.g.add(halo(FXC[o.s],m.d>=365?2.6:1.8));}scene.add(L0.g);lampG.push({...L0,ph:i*1.3,me:!!m,s:o.s,year:!!m&&m.d>=365});});}
+function buildLantern(){buildSparks();const Y=scene,stone=Lam(0xbdb6a6),wood=Lam(0x6a4024);
  const A=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;Y.add(m);return m;};
  A(new THREE.BoxGeometry(2.4,.32,1.1),stone,LT.x,.16,LT.z);A(new THREE.BoxGeometry(2.2,.08,.9),wood,LT.x,.36,LT.z);obs(LT.x-.7,LT.z,.6);obs(LT.x+.7,LT.z,.6);
  [['paper',-.7],['lotus',0],['gold',.7]].forEach(([s,dx])=>{const L0=mkLantern(s,'',null,.25);L0.g.scale.setScalar(.55);L0.g.position.set(LT.x+dx,.64,LT.z);L0.fm.opacity=0;scene.add(L0.g);});
@@ -1464,26 +1515,29 @@ function lanOrder(){const fo=$('#lforck').checked,forN=fo?$('#lforn').value.repl
  let p=S.p+M.p+(fo?9.9:0),parts=[];if(S.p)parts.push(S.n);if(M.p)parts.push(M.n);if(fo)parts.push(`为${forN||'他人'}点灯`);
  const extra=!p&&!lanFree();if(extra){p=1;parts.push('今日再放一盏');}return{sty:lanSty,mode:lanMode,fo,forN,p:Math.round(p*100)/100,item:parts.join(' · '),extra};}
 function lanUI(){const mk=(el,D,cur,set,sub)=>{const e=$(el);e.textContent='';for(const id in D){const b=document.createElement('button');b.className=id===cur?'on':'';b.innerHTML=`${D[id].n}<small>${D[id].p?'¥'+D[id].p:'免费'}${sub?' · '+sub(D[id]):''}</small>`;b.onclick=()=>{set(id);lanUI();};e.append(b);}};
- mk('#lsty',LSTY,lanSty,v=>lanSty=v);mk('#lmode',LMODE,lanMode,v=>lanMode=v,M=>M.s);$('#lforn').style.visibility=$('#lforck').checked?'visible':'hidden';
+ mk('#lsty',LSTY,lanSty,v=>lanSty=v,S=>S.fx);mk('#lmode',LMODE,lanMode,v=>lanMode=v,M=>M.s);$('#lforn').style.visibility=$('#lforck').checked?'visible':'hidden';
  const o=lanOrder();$('#lnote').textContent=o.p?`合计 ¥${o.p}（内测期间可免费体验）`:lanFree()?'今日免费一盏 · 纸灯放飞':'今日免费的一盏已放过';$('#lgo').textContent=o.p?`点灯 ¥${o.p}`:'点灯';}
 function lanPanel(k){lanUI();$('#lan').classList.add('show');
  $('#lgo').onclick=async()=>{const t=$('#lin').value.replace(/\s+/g,' ').trim().slice(0,24);if(!t){toast('先在灯上写一句话');return;}const o=lanOrder();if(o.fo&&!o.forN){toast('写上为谁点灯');return;}
-  if(o.p&&!await paywall(o.item,o.p,o.mode==='fly'?'点亮之后随风升上夜空，满天灯火里有你这一盏':`挂在大殿檐下常亮 ${LMODE[o.mode].d} 天，每次进庙都能看见`))return;
+  const fxd=LSTY[o.sty].p?FXD[o.sty]+' · ':'';if(o.p&&!await paywall(o.item,o.p,fxd+(o.mode==='fly'?'随风升上夜空，满天灯火里有你这一盏':`长明灯一路流光飞入大殿檐下，空中现出「长明」，灯身常带光晕，亮 ${LMODE[o.mode].d>=365?'一年':LMODE[o.mode].d+' 天'}`)))return;
   if(hero.tok!==k)return;$('#lan').classList.remove('show');$('#lin').value='';$('#lin').blur();run(()=>lightLantern({...o,t},k),k);};}
 function actLantern(){const k=begin('lantern');if(k<0)return;run(async()=>{hint('前往放灯台……');await GO(hero,k,LT.x,LT.z+1.7);hero.hT=Math.PI;await WT(hero,k,.4);hint('在灯上写一句话 · 点灯');lanPanel(k);},k);}
 async function lightLantern(o,k){const ok=()=>hero.tok===k,fx=hero.x,fz=hero.z-.75,L0=mkLantern(o.sty,o.t,o.forN,.12),g=L0.g;L0.fm.opacity=0;g.position.set(fx,1.25,fz);g.scale.setScalar(.01);scene.add(g);
  if(!o.p||o.extra)lanUse();
- hero.t.arms=1;tp.cine=cine([fx+2.4,1.5,fz+3.4],[fx,1.5,fz],40);tw(.7,q=>g.scale.setScalar(Math.max(.01,q)),eout);await WT(hero,k,.9);
- hint('点燃灯芯……');play(sQing,660,.4);await tw(1.8,q=>{L0.mat.emissiveIntensity=.15+q*.95;L0.fm.opacity=q;lanLight.intensity=q*3;lanLight.position.set(fx,1.1,fz);});if(!ok()){scene.remove(g);lanLight.intensity=0;throw 0;}
+ const paid=LSTY[o.sty].p>0,sc=paid?1.15:1,C=FXC[o.sty];hero.t.arms=1;tp.cine=cine([fx+2.4,1.5,fz+3.4],[fx,1.5,fz],40);tw(.7,q=>g.scale.setScalar(Math.max(.01,q*sc)),eout);await WT(hero,k,.9);
+ hint('点燃灯芯……');play(sQing,660,.4);await tw(1.8,q=>{L0.mat.emissiveIntensity=.15+q*.95;L0.fm.opacity=q;lanLight.intensity=q*3;lanLight.position.set(fx,1.1,fz);openPets(L0,q);if(paid&&Math.random()<.5)spark(fx+R(-.4,.4),1.2+R(-.3,.4),fz+R(-.4,.4),0,R(.2,.6),0,C,R(.6,1.2),.05,.96);});if(!ok()){scene.remove(g);lanLight.intensity=0;throw 0;}
  const d=new Date(),fly=o.mode==='fly',days=LMODE[o.mode].d;
  if(fly){hint('灯鼓起来了 · 松手');await WT(hero,k,.5);hero.t.arms=.3;play(sBell,.35);rite('放灯',o.fo?`为${o.forN}祈愿 · 一灯上达`:'一盏明灯 · 心愿上达');
-  const f=launch(L0,fx,fz,1.25,{vy:.95,max:80});
-  await tw(8,q=>{if(!ok()||!tp.cine)return;tp.cine.l=[f.x,f.y,f.z];tp.cine.p=[fx+2.4+q*1.5,1.5+q*1.2,fz+3.4+q*2.5];lanLight.position.set(f.x,f.y-.2,f.z);lanLight.intensity=3*(1-q);},q=>q);}
+  if(paid){burst(fx,1.3,fz,C,90,2.6,1.5);glory(.5,2);}
+  const f=launch(L0,fx,fz,1.25,{vy:.95,max:80,sty:o.sty,fx:paid,dragon:o.sty==='dragon'?mkDragon():null});let boom=false;
+  await tw(paid?10:8,q=>{if(!ok()||!tp.cine)return;tp.cine.l=[f.x,f.y+(paid?1+q*1.8:.6),f.z];tp.cine.p=paid?[fx+2.4+q*3,1.5+q*2.2,fz+3.4+q*7]:[fx+2.4+q*1.5,1.5+q*1.2,fz+3.4+q*2.5];lanLight.position.set(f.x,f.y-.2,f.z);lanLight.intensity=3*(1-q);
+   if(paid&&!boom&&q>.55){boom=true;const P=f.g.position;burst(P.x,P.y+1.2,P.z,C,220,5,2.6);burst(P.x,P.y+1.2,P.z,[3,2.6,1.6],60,3,1.6);skyWord(FXW[o.sty],C,P.x,P.y+3.2,P.z,2.5);glory(1.1);play(sBell,.55);play(sQing,988,.5);}},q=>q);}
  else{hint('请长明灯入殿檐下……');const mine=myLamps.filter(lampAlive).length,slot=LAMP_SLOTS[Math.min(mine,LAMP_SLOTS.length-1)%LAMP_SLOTS.length],x0=g.position.x,y0=g.position.y,z0=g.position.z;
-  tp.cine=cine([slot[0]*.6,2.6,slot[2]+7.5],[slot[0],slot[1]-.6,slot[2]],42);
-  await tw(4,q=>{if(!ok())return;g.position.set(mix(x0,slot[0],q),mix(y0,slot[1],q)+Math.sin(q*Math.PI)*1.6,mix(z0,slot[2],q));lanLight.position.copy(g.position);lanLight.intensity=3*(1-q);});if(!ok()){scene.remove(g);lanLight.intensity=0;throw 0;}
+  tp.cine=cine([slot[0]*.6,2.4,slot[2]+10],[slot[0],slot[1]+.4,slot[2]],46);
+  await tw(4,q=>{if(!ok())return;g.position.set(mix(x0,slot[0],q),mix(y0,slot[1],q)+Math.sin(q*Math.PI)*1.6,mix(z0,slot[2],q));lanLight.position.copy(g.position);lanLight.intensity=3*(1-q);for(let j=0;j<3;j++)spark(g.position.x+R(-.2,.2),g.position.y-.3+R(-.2,.2),g.position.z+R(-.2,.2),R(-.2,.2),R(-.4,.1),R(-.2,.2),C,R(.8,1.6),-.3,.96);});if(!ok()){scene.remove(g);lanLight.intensity=0;throw 0;}
   myLamps.push({t:o.t,s:o.sty,f:o.forN||'',ts:d.getTime(),d:days});if(myLamps.length>12)myLamps.shift();try{localStorage.setItem(LPKEY,JSON.stringify(myLamps));}catch(e){}
-  scene.remove(g);hangLamps();play(sBell,.45);rite('长明灯',`檐下常亮 · ${days>=365?'一年':days+' 日'}`);await WT(hero,k,2.2);}
+  scene.remove(g);hangLamps();play(sBell,.45);rite('长明灯',`檐下常亮 · ${days>=365?'一年':days+' 日'}`);
+  burst(slot[0],slot[1],slot[2]+.2,C,days>=365?220:130,3.4,2);skyWord('長明',C,slot[0],slot[1]+1.3,slot[2]+2.4,days>=365?2:1.7);glory(days>=365?1.2:.8);if(days>=365)pillar(slot[0],0,slot[2]+2.4,C,30,4.2);await WT(hero,k,3.2);}
  lanLight.intensity=0;tp.cine=null;hero.t.arms=0;st.lan=(st.lan||0)+1;
  await showCard(`<h3>${fly?'祈愿灯':'长明灯'}</h3><p class="who">${esc(me.full)}${o.fo?` 为 <u>${esc(o.forN)}</u>`:''}</p><p class="poem">${esc(o.t)}</p>`+
   `<p><span class="date">${CN(d.getMonth()+1)}月${CN(d.getDate())}日</span>${fly?`于关帝庙前放${LSTY[o.sty].n}一盏，随风而上`:`点${LSTY[o.sty].n}一盏，悬于大殿檐下，常亮${days>=365?'一年':CN(days)+'日'}`}</p>`,fly?'祈愿<br>明灯':'长明<br>灯火','收下');
