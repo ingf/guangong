@@ -1354,7 +1354,7 @@ const RK={x:-8.6,z:31.2},WKEY='guandi_wishes_v1',WCELL=[3,4,11,12,2,5,10,13,1,6,
 // 心愿牌档位：木牌免费；红绸、金牌走假付费（只记意向，不收钱）
 const WTIER={wood:{n:'木牌',p:0,d:7,r:0},red:{n:'红绸牌',p:6,d:30,r:1,desc:'红绸金字 · 挂上时红光迸发 · 牌身带红色光晕 · 挂在许愿架正中 30 天'},gold:{n:'金牌',p:30,d:365,r:2,desc:'鎏金心愿牌 · 天降金色光柱 · 空中现出「如愿」金字 · 牌身常年发光 · 挂在最高处一年'}};let wTier='wood';
 const DAY=864e5,wAlive=w=>Date.now()-w.ts<WTIER[w.k].d*DAY,ymd=ts=>{const d=new Date(ts);return`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;};
-try{const a=JSON.parse(localStorage.getItem(WKEY)||'[]');if(Array.isArray(a))myWishes=a.filter(w=>w&&typeof w.t==='string').map(w=>({t:w.t.slice(0,40),n:String(w.n||'').slice(0,24),d:String(w.d||'').slice(0,12),k:WTIER[w.k]?w.k:'wood',ts:+w.ts||Date.now(),f:w.f?1:0})).slice(-30);}catch(e){}
+try{const a=JSON.parse(localStorage.getItem(WKEY)||'[]');if(Array.isArray(a))myWishes=a.filter(w=>w&&typeof w.t==='string').map(w=>({t:w.t.slice(0,40),n:String(w.n||'').slice(0,24),d:String(w.d||'').slice(0,12),k:WTIER[w.k]?w.k:'wood',ts:+w.ts||Date.now(),f:w.f?1:0,id:+w.id||0})).slice(-30);}catch(e){}
 const saveWishes=()=>{try{localStorage.setItem(WKEY,JSON.stringify(myWishes));return true;}catch(e){return false;}};
 const FAKEW=['愿爸妈身体健康，平平安安','考研上岸！！拜托了关二爷','新店下月开业，求个生意兴隆','和兄弟们合伙的事，顺顺利利','今年一定把驾照考下来','愿奶奶手术顺利，早日出院','官司能赢，还我一个清白','想找一份不用天天加班的工作','保佑我家小子高考超常发挥','出门在外跑车，一路平安','欠的债今年还清，重新开始','做个讲义气的人，不负朋友','祝老班长退伍以后一切都好','生意场上少遇小人，多遇贵人','希望她能回我消息……','戒烟，这次是认真的','愿家里的老猫再陪我几年','异地三年了，明年一定团聚'].map((t,i)=>{
  const h=k=>Math.floor(hash(i,k,97)*1e6);return{t,n:JUN[h(1)%JUN.length]+XING[h(2)%XING.length]+MING[h(3)%MING.length]+' 字'+ZA[h(4)%ZA.length]+ZB[h(5)%ZB.length],d:''};});
@@ -1380,9 +1380,9 @@ function buildWish(){const Y=scene,red=Lam(0xa83426),wood=Lam(0x6a4024),tile=Lam
  for(let i=0;i<6;i++){const a=i*1.05,gp=new THREE.Group();gp.position.set(-6.8+Math.sin(a)*.9,2.0+((i*7)%3)*.12,35.4+Math.cos(a)*.9);gp.rotation.y=a;scene.add(gp);A(new THREE.BoxGeometry(.16,.26,.02),bk,0,-.3,0,gp);A(new THREE.BoxGeometry(.012,.36,.012),rb,0,-.02,0,gp);const ph=i*2.1;anim.push(t=>{gp.rotation.z=Math.sin(t*1.5+ph)*.12;});}
  rackGlow();$('#wclose').onclick=()=>{$('#wish').classList.remove('show');if(st.mode==='wish'){stopHero();hint();}};
  const tierUI=()=>{const e=$('#wtier');e.textContent='';for(const id in WTIER){const T_=WTIER[id],b=document.createElement('button');b.className=id===wTier?'on':'';b.innerHTML=`${T_.n}<small>${T_.p?'¥'+T_.p+' · ':'免费 · '}挂 ${T_.d>=365?'一年':T_.d+' 天'}</small>`;b.onclick=()=>{wTier=id;tierUI();};e.append(b);}};wishUI=tierUI;
- $('#wadd').onclick=async()=>{const v=$('#win').value.replace(/\s+/g,' ').trim().slice(0,40);if(!v){toast('先写下一句心愿');return;}
+ $('#wadd').onclick=async()=>{const v=$('#win').value.replace(/\s+/g,' ').trim().slice(0,40);if(!v){toast('先写下一句心愿');return;}if(!await textOK(v))return;
   const tier=wTier,T_=WTIER[tier];if(T_.p&&!await paywall(`心愿${T_.n}`,T_.p,T_.desc))return;
-  const d=new Date();myWishes.push({t:v,n:me.str,d:ymd(d),k:tier,ts:d.getTime(),f:0});if(myWishes.length>30)myWishes.shift();
+  const d=new Date(),nw={t:v,n:me.str,d:ymd(d),k:tier,ts:d.getTime(),f:0,id:0};myWishes.push(nw);if(myWishes.length>30)myWishes.shift();apiSend('POST','/wishes',{text:v,name:me.str,tier}).then(r=>{if(r&&r.http&&r.data.id){nw.id=r.data.id;saveWishes();}});
   const saved=saveWishes();$('#win').value='';$('#win').blur();wTier='wood';redrawRack();$('#wish').classList.remove('show');
   const k=hero.tok;hero.t.arms=1;hero.t.bow=.5;const gp=wPlq[WCELL[rackList().findIndex(w=>w.me&&w.ts===d.getTime())]]||wPlq[WCELL[0]];tw(1.2,q=>{gp.scale.setScalar(1+.8*Math.sin(q*Math.PI));},eout);play(sClack,.6);play(sQing,880,.4);wishFX(tier,gp);
   rite('许愿',tier==='gold'?'鎏金高悬 · 此愿一年常在':tier==='red'?'红绸系愿 · 三十日常挂':'心诚则灵 · 此牌挂七日');
@@ -1391,17 +1391,32 @@ let wishUI=()=>{};
 // 还愿：如愿后回来答谢，顺带推荐换金牌
 async function huanYuan(idx){const w=myWishes[idx];if(!w||w.f)return;$('#wish').classList.remove('show');
  if(w.k!=='gold'&&await paywall('还愿金牌',WTIER.gold.p,'把这块心愿换成鎏金还愿牌 · 天降金色光柱 · 空中现出「如愿」金字 · 挂在最高处一年，让后来人看见你的好消息')){w.k='gold';w.ts=Date.now();}
- w.f=1;saveWishes();redrawRack();if(w.k==='gold'){const i=rackList().findIndex(x=>x.me&&x.ts===w.ts);wishFX('gold',wPlq[WCELL[Math.max(0,i)]]);}rite('还愿','所愿得遂 · 叩谢关圣');play(sBell,.6);play(sQing,784,.5);toast('已还愿 · 可去大殿上一炷香、敬三爵酒，答谢关圣成全',5600);}
+ w.f=1;if(w.id)apiSend('POST',`/wishes/${w.id}/fulfill`,{gold:w.k==='gold'});saveWishes();redrawRack();if(w.k==='gold'){const i=rackList().findIndex(x=>x.me&&x.ts===w.ts);wishFX('gold',wPlq[WCELL[Math.max(0,i)]]);}rite('还愿','所愿得遂 · 叩谢关圣');play(sBell,.6);play(sQing,784,.5);toast('已还愿 · 可去大殿上一炷香、敬三爵酒，答谢关圣成全',5600);}
 function wishPanel(){wishUI();const L_=$('#wlist');L_.textContent='';const mk=(w,idx)=>{const d=document.createElement('div');d.className='wp'+(w.me?' me':'')+(w.k&&w.k!=='wood'?' '+w.k:'');const p=document.createElement('p');p.textContent=w.t;const i=document.createElement('i');
   i.textContent=w.me?`我 · ${WTIER[w.k].n} · ${w.d}`+(wAlive(w)?` · 挂到 ${ymd(w.ts+WTIER[w.k].d*DAY)}`:' · 已到期取下'):w.n+(w.d?' · '+w.d:'');d.append(p,i);
-  if(w.me){const b=document.createElement('b');b.textContent='取下';b.onclick=()=>{myWishes.splice(idx,1);saveWishes();redrawRack();wishPanel();};d.append(b);
+  if(w.me){const b=document.createElement('b');b.textContent='取下';b.onclick=()=>{if(w.id)apiSend('DELETE','/wishes/'+w.id);myWishes.splice(idx,1);saveWishes();redrawRack();wishPanel();};d.append(b);
    const h=document.createElement('span');h.className='hy';if(w.f)h.textContent='已还愿';else{h.textContent='如愿了 · 还愿';h.style.cursor='pointer';h.onclick=()=>huanYuan(idx);}d.append(h);}L_.append(d);};
  for(let i=myWishes.length-1;i>=0;i--)mk({...myWishes[i],me:1},i);FAKEW.forEach(w=>mk(w,-1));$('#wish').classList.add('show');}
 function actWish(){const k=begin('wish');if(k<0)return;run(async()=>{hint('前往许愿架……');await GO(hero,k,RK.x,RK.z+1.5);hero.hT=Math.PI;await WT(hero,k,.4);hint('许愿架 · 看看大家的心愿，也写下自己的');wishPanel();},k);}
+/* ---------- 服务器：匿名身份 + 心愿墙 / 灯 / 付费意向上报；连不上就退回纯本机模式 ---------- */
+// 接口地址：默认同源 /api；也可用 ?api=https://host 或 window.GUANDI_API 指定
+const API=(qs.get('api')||window.GUANDI_API||'').replace(/\/$/,'');let online=false,remoteLamps=[];
+const DID=(()=>{const K='guandi_did_v1',mk=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');try{let d=localStorage.getItem(K);if(!/^[a-zA-Z0-9-]{16,64}$/.test(d||'')){d=mk();localStorage.setItem(K,d);}return d;}catch(e){return mk();}})();
+async function apiCall(method,path,body){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
+ try{const r=await fetch(API+'/api'+path,{method,headers:{'Content-Type':'application/json','X-Device':DID},body:body?JSON.stringify(body):undefined,signal:ctl.signal});let data={};try{data=await r.json();}catch(e){}return{http:r.ok,status:r.status,data};}finally{clearTimeout(tm);}}
+const apiSend=(method,path,body)=>online?apiCall(method,path,body).catch(()=>null):Promise.resolve(null);
+// 发布前先让服务器审一遍文字（离线时跳过）
+async function textOK(text,forName){if(!online)return true;try{const r=await apiCall('POST','/check',{text,forName});if(r.http&&r.data.ok===false){toast(r.data.reason||'内容不太合适，换一句吧');return false;}}catch(e){}return true;}
+let FAKEW0=null,FAKEL0=null;
+async function syncState(){try{const r=await apiCall('GET','/state');if(!r.http||!Array.isArray(r.data.wishes))return;online=true;const d=r.data;FAKEW0=FAKEW0||FAKEW.slice();FAKEL0=FAKEL0||FAKEL.slice();
+ // 别人的心愿和灯用真数据，不够时用示例补位
+ const ws=d.wishes.filter(w=>!w.mine).map(w=>({t:String(w.t).slice(0,40),n:String(w.n||'').slice(0,24),d:ymd(w.ts),k:WTIER[w.k]?w.k:'wood'}));FAKEW.splice(0,FAKEW.length,...ws,...FAKEW0.slice(0,Math.max(0,16-ws.length)));if(wAtlas)redrawRack();
+ const ls=d.lanterns.filter(l=>!l.mine&&LSTY[l.s]).map(l=>[String(l.t).slice(0,24),l.s]);FAKEL.splice(0,FAKEL.length,...ls,...FAKEL0.slice(0,Math.max(0,6-ls.length)));
+ remoteLamps=d.lamps.filter(l=>!l.mine&&LSTY[l.s]);if(lanLight)hangLamps();}catch(e){}}
 /* ---------- 假付费：弹窗照常展示价格，点支付只记意向，可免费体验一次 ---------- */
 // 记录在本机 guandi_pay_v1：{i 项目, p 价格, a show|pay|trial|cancel, ts}；?paylog 打开时在控制台汇总
 const PKEY='guandi_pay_v1';let payLog=[];try{const a=JSON.parse(localStorage.getItem(PKEY)||'[]');if(Array.isArray(a))payLog=a.slice(-500);}catch(e){}
-function payEv(i,p,a){payLog.push({i,p,a,ts:Date.now()});if(payLog.length>500)payLog.shift();try{localStorage.setItem(PKEY,JSON.stringify(payLog));}catch(e){}}
+function payEv(i,p,a){payLog.push({i,p,a,ts:Date.now()});if(payLog.length>500)payLog.shift();try{localStorage.setItem(PKEY,JSON.stringify(payLog));}catch(e){}apiSend('POST','/pay',{item:i,price:p,action:a});}
 function paySummary(){const m={};for(const e of payLog){const r=m[e.i]||(m[e.i]={项目:e.i,价格:e.p,弹出:0,点支付:0,体验:0,取消:0});r[{show:'弹出',pay:'点支付',trial:'体验',cancel:'取消'}[e.a]]++;}return Object.values(m);}
 function paywall(item,price,desc){price=Math.round(price*100)/100;payEv(item,price,'show');const P=$('#pay'),wx=$('#pwx');$('#ptit').textContent=item;$('#pdesc').textContent=desc||'';$('#pprice').textContent='¥ '+price;$('#pmsg').textContent='';
  wx.style.display='';wx.textContent=`微信支付 ¥${price}`;P.classList.add('show');
@@ -1500,7 +1515,7 @@ function lanTick(t,dt){
  for(const h of rackHalos)if(h.gold&&Math.random()<dt*2.5){const p=h.grp.getWorldPosition(V3());spark(p.x+R(-.2,.2),p.y-.3+R(-.25,.25),p.z+.1,0,R(.1,.4),R(0,.1),FXC.gold,R(.8,1.6),.05,.97);}
  sparkTick(dt);}
 function hangLamps(){for(const l of lampG)scene.remove(l.g);lampG=[];const mine=myLamps.filter(lampAlive).slice(-LAMP_SLOTS.length).reverse();
- LAMP_SLOTS.forEach(([x,y,z],i)=>{const m=mine[i],o=m||{t:FAKEL[(i*3)%FAKEL.length][0],s:FAKEL[(i*3)%FAKEL.length][1]};if(!m&&i%2)return;   // 空位只挂一半示例灯
+ LAMP_SLOTS.forEach(([x,y,z],i)=>{const m=mine[i],rl=!m&&remoteLamps[i-mine.length],o=m||(rl?{t:rl.t,s:rl.s,f:rl.f}:{t:FAKEL[(i*3)%FAKEL.length][0],s:FAKEL[(i*3)%FAKEL.length][1]});if(!m&&!rl&&i%2)return;   // 空位只挂一半示例灯
   const L0=mkLantern(o.s,o.t,o.f,m?1.05:.6);L0.g.position.set(x,y,z);L0.g.scale.setScalar(.85);add(L0.g,new THREE.CylinderGeometry(.006,.006,1.2,4),MAT.dark,0,1.2,0,false);if(m){openPets(L0,1);L0.g.add(halo(FXC[o.s],m.d>=365?2.6:1.8));}scene.add(L0.g);lampG.push({...L0,ph:i*1.3,me:!!m,s:o.s,year:!!m&&m.d>=365});});}
 function buildLantern(){buildSparks();const Y=scene,stone=Lam(0xbdb6a6),wood=Lam(0x6a4024);
  const A=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;Y.add(m);return m;};
@@ -1518,12 +1533,12 @@ function lanUI(){const mk=(el,D,cur,set,sub)=>{const e=$(el);e.textContent='';fo
  mk('#lsty',LSTY,lanSty,v=>lanSty=v,S=>S.fx);mk('#lmode',LMODE,lanMode,v=>lanMode=v,M=>M.s);$('#lforn').style.visibility=$('#lforck').checked?'visible':'hidden';
  const o=lanOrder();$('#lnote').textContent=o.p?`合计 ¥${o.p}（内测期间可免费体验）`:lanFree()?'今日免费一盏 · 纸灯放飞':'今日免费的一盏已放过';$('#lgo').textContent=o.p?`点灯 ¥${o.p}`:'点灯';}
 function lanPanel(k){lanUI();$('#lan').classList.add('show');
- $('#lgo').onclick=async()=>{const t=$('#lin').value.replace(/\s+/g,' ').trim().slice(0,24);if(!t){toast('先在灯上写一句话');return;}const o=lanOrder();if(o.fo&&!o.forN){toast('写上为谁点灯');return;}
+ $('#lgo').onclick=async()=>{const t=$('#lin').value.replace(/\s+/g,' ').trim().slice(0,24);if(!t){toast('先在灯上写一句话');return;}const o=lanOrder();if(o.fo&&!o.forN){toast('写上为谁点灯');return;}if(!await textOK(t,o.forN))return;
   const fxd=LSTY[o.sty].p?FXD[o.sty]+' · ':'';if(o.p&&!await paywall(o.item,o.p,fxd+(o.mode==='fly'?'随风升上夜空，满天灯火里有你这一盏':`长明灯一路流光飞入大殿檐下，空中现出「长明」，灯身常带光晕，亮 ${LMODE[o.mode].d>=365?'一年':LMODE[o.mode].d+' 天'}`)))return;
   if(hero.tok!==k)return;$('#lan').classList.remove('show');$('#lin').value='';$('#lin').blur();run(()=>lightLantern({...o,t},k),k);};}
 function actLantern(){const k=begin('lantern');if(k<0)return;run(async()=>{hint('前往放灯台……');await GO(hero,k,LT.x,LT.z+1.7);hero.hT=Math.PI;await WT(hero,k,.4);hint('在灯上写一句话 · 点灯');lanPanel(k);},k);}
 async function lightLantern(o,k){const ok=()=>hero.tok===k,fx=hero.x,fz=hero.z-.75,L0=mkLantern(o.sty,o.t,o.forN,.12),g=L0.g;L0.fm.opacity=0;g.position.set(fx,1.25,fz);g.scale.setScalar(.01);scene.add(g);
- if(!o.p||o.extra)lanUse();
+ if(!o.p||o.extra)lanUse();apiSend('POST','/lanterns',{text:o.t,name:me.str,style:o.sty,mode:o.mode,forName:o.forN});
  const paid=LSTY[o.sty].p>0,sc=paid?1.15:1,C=FXC[o.sty];hero.t.arms=1;tp.cine=cine([fx+2.4,1.5,fz+3.4],[fx,1.5,fz],40);tw(.7,q=>g.scale.setScalar(Math.max(.01,q*sc)),eout);await WT(hero,k,.9);
  hint('点燃灯芯……');play(sQing,660,.4);await tw(1.8,q=>{L0.mat.emissiveIntensity=.15+q*.95;L0.fm.opacity=q;lanLight.intensity=q*3;lanLight.position.set(fx,1.1,fz);openPets(L0,q);if(paid&&Math.random()<.5)spark(fx+R(-.4,.4),1.2+R(-.3,.4),fz+R(-.4,.4),0,R(.2,.6),0,C,R(.6,1.2),.05,.96);});if(!ok()){scene.remove(g);lanLight.intensity=0;throw 0;}
  const d=new Date(),fly=o.mode==='fly',days=LMODE[o.mode].d;
@@ -1676,7 +1691,7 @@ try{
  if(sworn)sworn.bros.forEach(b=>{const n=mkChar({full:b.n.full,zi:b.n.zi,ttl:b.n.ttl||'',str:`${b.n.full} 字${b.n.zi}`},false,b.look);npcs.push(n);setBro(n,b.rel==='义兄'?'义兄':'义弟');
   let p=null;for(let q=0;q<40&&!p;q++){const a=R(0,6.283),r=R(5,9),x=hero.x+Math.sin(a)*r,z=hero.z+Math.cos(a)*r;if(navFree(x,z))p=[x,z];}if(!p)p=rndYard();n.x=p[0];n.z=p[1];n.h=angTo(n,hero);n.greetT=1e9;npcLife(n,null);});
  for(let i=0;i<Math.max(0,NN-BRO.length);i++){const n=mkChar(mkName(),false);npcs.push(n);const a=FIRST[i%FIRST.length];if(a==='kneel'||a==='hall'||a==='incH'){n.x=R(-7,7);n.z=R(6,10);n.h=Math.PI;}else{const p=rndYard();n.x=p[0];n.z=p[1];n.h=R(0,6.28);}npcLife(n,a);}
- resize();bindInput();renderer.compile(scene,camera);frame();
+ resize();bindInput();renderer.compile(scene,camera);frame();syncState();setInterval(syncState,90000);
 }catch(e){console.error(e);fail('起殿失败：'+(e&&e.message||e));return;}
 $('#load').textContent='山门已开';const eb=$('#enter');eb.disabled=false;
 const enter=()=>{if(st.entered)return;st.entered=true;audioInit();$('#gate').classList.add('gone');document.body.classList.add('in');hint();toast(`${me.ttl} · ${me.str} 入庙`,4200);play(sBell,.45);
@@ -1684,7 +1699,7 @@ const enter=()=>{if(st.entered)return;st.entered=true;audioInit();$('#gate').cla
  setTimeout(()=>{const o=myWishes.filter(w=>!w.f&&wAlive(w)&&Date.now()-w.ts>7*DAY).sort((a,b)=>a.ts-b.ts)[0];if(o)toast(`你 ${Math.floor((Date.now()-o.ts)/DAY)} 天前许的愿「${o.t.slice(0,10)}」，如愿了吗？去许愿架看看`,7000);},5200);
  if(qs.has('paylog'))console.table(paySummary());};
 eb.addEventListener('click',enter);
-window.__t={st,tp,enter,scene,camera,renderer,L,me,fated,statue,tweens,chars,npcs,get hero(){return hero;},actBow,actIncense,actQian,actSalute,actCtx,walkTo,cancel,CU,SPOTS,OBS,QIAN,simJiao,wineCups,get stream(){return stream;},jiao,actJiao,actWine,actWish,get myWishes(){return myWishes;},actLantern,lightLantern,paywall,paySummary,get payLog(){return payLog;},get lanFly(){return lanFly;},get myLamps(){return myLamps;},LT,LAMP_SLOTS,ATT,BRO,NAV,PLACES,SG,navPath,navTo,navFree,goTo,openMap,get sworn(){return sworn;},get mapOn(){return mapOn;},JKEY};window.__ready=true;
+window.__t={st,tp,enter,scene,camera,renderer,L,me,fated,statue,tweens,chars,npcs,get hero(){return hero;},actBow,actIncense,actQian,actSalute,actCtx,walkTo,cancel,CU,SPOTS,OBS,QIAN,simJiao,wineCups,get stream(){return stream;},jiao,actJiao,actWine,actWish,get myWishes(){return myWishes;},syncState,DID,get online(){return online;},FAKEW,FAKEL,actLantern,lightLantern,paywall,paySummary,get payLog(){return payLog;},get lanFly(){return lanFly;},get myLamps(){return myLamps;},LT,LAMP_SLOTS,ATT,BRO,NAV,PLACES,SG,navPath,navTo,navFree,goTo,openMap,get sworn(){return sworn;},get mapOn(){return mapOn;},JKEY};window.__ready=true;
 if(qs.has('auto'))enter();
 })();
 </script>
