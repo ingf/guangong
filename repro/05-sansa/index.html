@@ -1384,14 +1384,14 @@ function buildWish(){const Y=scene,red=Lam(0xa83426),wood=Lam(0x6a4024),tile=Lam
   const tier=wTier,T_=WTIER[tier];if(T_.p&&!await paywall(`心愿${T_.n}`,T_.p,T_.desc))return;
   const d=new Date(),nw={t:v,n:me.str,d:ymd(d),k:tier,ts:d.getTime(),f:0,id:0};myWishes.push(nw);if(myWishes.length>30)myWishes.shift();apiSend('POST','/wishes',{text:v,name:me.str,tier}).then(r=>{if(r&&r.http&&r.data.id){nw.id=r.data.id;saveWishes();}});
   const saved=saveWishes();$('#win').value='';$('#win').blur();wTier='wood';redrawRack();$('#wish').classList.remove('show');
-  const k=hero.tok;hero.t.arms=1;hero.t.bow=.5;const gp=wPlq[WCELL[rackList().findIndex(w=>w.me&&w.ts===d.getTime())]]||wPlq[WCELL[0]];tw(1.2,q=>{gp.scale.setScalar(1+.8*Math.sin(q*Math.PI));},eout);play(sClack,.6);play(sQing,880,.4);wishFX(tier,gp);
+  const k=hero.tok;hero.t.arms=1;hero.t.bow=.5;const gp=wPlq[WCELL[rackList().findIndex(w=>w.me&&w.ts===d.getTime())]]||wPlq[WCELL[0]];tw(1.2,q=>{gp.scale.setScalar(1+.8*Math.sin(q*Math.PI));},eout);play(sClack,.6);play(sQing,880,.4);wishFX(tier,gp,nw);
   rite('许愿',tier==='gold'?'鎏金高悬 · 此愿一年常在':tier==='red'?'红绸系愿 · 三十日常挂':'心诚则灵 · 此牌挂七日');
-  toast(saved?`${T_.n}已挂上 · 展示到 ${ymd(d.getTime()+T_.d*DAY)} · 七日后回来看看是否如愿`:'许愿牌已挂上（本机无法保存，离开后会消失）',5600);wait(tier==='gold'?5:2.2).then(()=>{if(hero.tok===k){stopHero();hint();}});};}
+  toast(saved?`${T_.n}已挂上 · 展示到 ${ymd(d.getTime()+T_.d*DAY)} · 七日后回来看看是否如愿`:'许愿牌已挂上（本机无法保存，离开后会消失）',5600);wait(tier==='gold'?6.8:tier==='red'?3.8:2.2).then(()=>{if(hero.tok===k){stopHero();hint();}});};}
 let wishUI=()=>{};
 // 还愿：如愿后回来答谢，顺带推荐换金牌
 async function huanYuan(idx){const w=myWishes[idx];if(!w||w.f)return;$('#wish').classList.remove('show');
  if(w.k!=='gold'&&await paywall('还愿金牌',WTIER.gold.p,'把这块心愿换成鎏金还愿牌 · 天降金色光柱 · 空中现出「如愿」金字 · 挂在最高处一年，让后来人看见你的好消息')){w.k='gold';w.ts=Date.now();}
- w.f=1;if(w.id)apiSend('POST',`/wishes/${w.id}/fulfill`,{gold:w.k==='gold'});saveWishes();redrawRack();if(w.k==='gold'){const i=rackList().findIndex(x=>x.me&&x.ts===w.ts);wishFX('gold',wPlq[WCELL[Math.max(0,i)]]);}rite('还愿','所愿得遂 · 叩谢关圣');play(sBell,.6);play(sQing,784,.5);toast('已还愿 · 可去大殿上一炷香、敬三爵酒，答谢关圣成全',5600);}
+ w.f=1;if(w.id)apiSend('POST',`/wishes/${w.id}/fulfill`,{gold:w.k==='gold'});saveWishes();redrawRack();if(w.k==='gold'){const i=rackList().findIndex(x=>x.me&&x.ts===w.ts);wishFX('gold',wPlq[WCELL[Math.max(0,i)]],w);}rite('还愿','所愿得遂 · 叩谢关圣');play(sBell,.6);play(sQing,784,.5);toast('已还愿 · 可去大殿上一炷香、敬三爵酒，答谢关圣成全',5600);}
 function wishPanel(){wishUI();const L_=$('#wlist');L_.textContent='';const mk=(w,idx)=>{const d=document.createElement('div');d.className='wp'+(w.me?' me':'')+(w.k&&w.k!=='wood'?' '+w.k:'');const p=document.createElement('p');p.textContent=w.t;const i=document.createElement('i');
   i.textContent=w.me?`我 · ${WTIER[w.k].n} · ${w.d}`+(wAlive(w)?` · 挂到 ${ymd(w.ts+WTIER[w.k].d*DAY)}`:' · 已到期取下'):w.n+(w.d?' · '+w.d:'');d.append(p,i);
   if(w.me){const b=document.createElement('b');b.textContent='取下';b.onclick=()=>{if(w.id)apiSend('DELETE','/wishes/'+w.id);myWishes.splice(idx,1);saveWishes();redrawRack();wishPanel();};d.append(b);
@@ -1461,8 +1461,20 @@ function mkDragon(){const m=new THREE.MeshStandardMaterial({color:0x1a9a6a,emiss
 const FXW={gold:'忠義',lotus:'清心',dragon:'龍騰'};
 const FXD={lotus:'莲瓣绽开，一路花雨飘落，升空后绽放「清心」二字',gold:'金色流光拖尾，升空后金花绽放，现出「忠义」金字',dragon:'一条青龙盘灯而上，龙息点点，升空后现出「龙腾」二字'};
 // 许愿牌挂上时的特效（金牌：光柱 + 金花 +「如愿」；红绸：红光迸发）
-function wishFX(tier,gp){if(tier==='wood'||!gp)return;const p=gp.getWorldPosition(V3()),c=FXC[tier==='gold'?'gold':'red'];
- if(tier==='gold'){const cn=cine([RK.x-.9,3.1,RK.z+3.6],[RK.x,2.7,RK.z],52);tp.cine=cn;wait(4.8).then(()=>{if(tp.cine===cn)tp.cine=null;});pillar(p.x,0,p.z+.15,c,30,4);skyWord('如願',c,RK.x,3.05,RK.z-.6,1.25);glory(1);play(sBell,.5);}else glory(.45);
+// 把心愿内容做成一块大牌子浮在架前：竖排正文 + 落款
+function wishCard(w,tier,x,y,z,h,dur){const[cc,g]=cv(384,640),G=tier==='gold',ink=G?'#6a1006':'#fff0c8';
+ const gr=g.createLinearGradient(0,0,384,640);gr.addColorStop(0,G?'#fff3b8':'#e04a3c');gr.addColorStop(.5,G?'#f2c84a':'#b8241a');gr.addColorStop(1,G?'#d9a12a':'#8a1610');g.fillStyle=gr;g.fillRect(0,0,384,640);
+ g.strokeStyle=G?'#8a1510':'#ffd24a';g.lineWidth=12;g.strokeRect(10,10,364,620);g.lineWidth=2;g.strokeRect(24,24,336,592);g.fillStyle='#3a2410';g.beginPath();g.arc(192,50,11,0,6.3);g.fill();
+ const cs=[...String(w.t).replace(/\s+/g,'')].slice(0,40),n=cs.length,per=n<=8?n:Math.ceil(n/Math.ceil(n/10)),cols=Math.ceil(n/per),fs=Math.floor(Math.min(64,430/per,290/cols));
+ g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.font=`${fs}px ${KAI}`;cs.forEach((ch,i)=>{const col=Math.floor(i/per),row=i%per;g.fillText(ch,192+((cols-1)/2-col)*(fs+8),300-(per-1)*fs/2+row*fs);});
+ g.font=`24px ${SONG}`;g.fillStyle=G?'#7a4a16':'#ffd9a8';g.fillText(String(w.n||'').split(' ')[0].slice(0,10)+' 敬愿',192,566);g.font=`20px ${SONG}`;g.fillText(w.d||'',192,598);
+ const m=new THREE.SpriteMaterial({map:tex(cc),transparent:true,opacity:0,depthWrite:false,depthTest:false}),sp=new THREE.Sprite(m);sp.renderOrder=9;sp.position.set(x,y,z);scene.add(sp);
+ return tw(dur,q=>{const e=q<.15?eout(q/.15):1,k=h*(.3+.7*e);sp.scale.set(k*.6,k,1);m.opacity=q<.08?q/.08:q<.82?1:1-(q-.82)/.18;sp.position.y=y+Math.sin(q*9)*.03;},q=>q).then(()=>{scene.remove(sp);m.map.dispose();m.dispose();});}
+// 许愿牌挂上时的特效（金牌：光柱 + 金花 +「如願」+ 心愿大牌；红绸：红光迸发 + 心愿大牌）
+function wishFX(tier,gp,w){if(tier==='wood'||!gp)return;const p=gp.getWorldPosition(V3()),c=FXC[tier==='gold'?'gold':'red'];
+ if(tier==='gold'){const cn=cine([RK.x-2.7,2.3,RK.z+5.4],[RK.x,2.55,RK.z+1.2],50);tp.cine=cn;wait(6.6).then(()=>{if(tp.cine===cn)tp.cine=null;});pillar(p.x,0,p.z-.4,c,30,5);skyWord('如願',c,RK.x,3.62,RK.z+1.4,.75);glory(1);play(sBell,.5);
+  if(w)wishCard(w,'gold',RK.x,2.05,RK.z+1.6,1.9,6.4);}
+ else{glory(.45);if(w)wishCard(w,'red',p.x,p.y+.9,p.z+.6,1.2,3.6);}
  burst(p.x,p.y-.3,p.z+.2,c,tier==='gold'?140:80,3,1.8);}
 let rackHalos=[];
 function rackGlow(){if(!wPlq.length)return;for(const h of rackHalos)h.grp.remove(h.sp);rackHalos=[];const l=rackList();
