@@ -114,12 +114,12 @@ function pager(path, heads, rowOf, emptyText) {
 const VIEWS = {
   概览: async main => {
     const d = await api('overview'), t = d.totals;
-    main.append(el('div', { class: 'tiles' }, ...[['进庙设备', t.devices], ['登录用户', t.users], ['心愿', t.wishes], ['灯', t.lanterns], ['被拦截的内容', t.rejected]].map(([k, v]) => el('div', { class: 'tile' }, el('b', null, String(v)), el('span', null, k)))));
+    main.append(el('div', { class: 'tiles' }, ...[['此刻在庙里', t.online], ['付款订单', t.orders], ['收入（元）', t.revenue], ['进庙设备', t.devices], ['登录用户', t.users], ['心愿', t.wishes], ['灯', t.lanterns], ['被拦截的内容', t.rejected]].map(([k, v]) => el('div', { class: 'tile' }, el('b', null, String(v)), el('span', null, k)))));
     main.append(el('div', { class: 'card' }, el('h2', null, '付费意向 · 按项目（累计）'),
-      d.pay.length ? table(['项目', '价格#', '弹出#', '点支付#', '点支付率#', '免费体验#', '取消#', '设备数#'], d.pay.map(p => el('tr', null, el('td', null, p.item), num('¥' + p.price), num(p.shown), num(p.pay), num(pct(p.pay, p.shown)), num(p.trial), num(p.cancel), num(p.devices)))) : empty('还没有人打开过付费弹窗。'),
-      el('div', { class: 'note' }, '点支付率 = 点了「微信支付」的次数 ÷ 弹窗弹出的次数。现在是假付费，点支付不会真的扣钱。')));
+      d.pay.length ? table(['项目', '价格#', '弹出#', '点支付#', '点支付率#', '已付款#', '免费体验#', '取消#', '设备数#'], d.pay.map(p => el('tr', null, el('td', null, p.item), num('¥' + p.price), num(p.shown), num(p.pay), num(pct(p.pay, p.shown)), num(p.paid || 0), num(p.trial), num(p.cancel), num(p.devices)))) : empty('还没有人打开过付费弹窗。'),
+      el('div', { class: 'note' }, '点支付率 = 点了「微信支付」的次数 ÷ 弹窗弹出的次数。' + (t.payMode === 'wxpay' ? '微信支付已开启，「已付款」是真实到账的单数。' : t.payMode === 'mock' ? '现在是模拟支付（测试环境），不会真的扣钱。' : '现在是假付费，点支付不会真的扣钱。'))));
     main.append(el('div', { class: 'card' }, el('h2', null, '最近 30 天 · 按天'),
-      table(['日期', '进庙设备#', '新登录用户#', '心愿#', '灯#', '付费弹出#', '点支付#', '免费体验#', '取消#'], d.daily.map(r => el('tr', r.visits || r.wishes || r.lanterns || r.shown ? null : { class: 'off' }, el('td', null, r.d), num(r.visits), num(r.users), num(r.wishes), num(r.lanterns), num(r.shown), num(r.pay), num(r.trial), num(r.cancel)))),
+      table(['日期', '进庙设备#', '新登录用户#', '心愿#', '灯#', '付费弹出#', '点支付#', '付款单#', '收入（元）#', '免费体验#', '取消#'], d.daily.map(r => el('tr', r.visits || r.wishes || r.lanterns || r.shown ? null : { class: 'off' }, el('td', null, r.d), num(r.visits), num(r.users), num(r.wishes), num(r.lanterns), num(r.shown), num(r.pay), num(r.orders), num(r.revenue), num(r.trial), num(r.cancel)))),
       el('div', { class: 'note' }, '日期按北京时间。「进庙设备」是当天打开过页面并连上服务器的设备数，从 2026-12-18 开始记录。')));
   },
   心愿: async main => {
@@ -129,6 +129,12 @@ const VIEWS = {
   灯: async main => {
     const p = pager('lanterns', ['编号#', '灯上的话', '为谁点', '灯样', '放法', '状态', '时间', '到期', '账号', '设备', ''], (r, redraw) => el('tr', r.hidden ? { class: 'off' } : null, num(r.id), el('td', { class: 'txt' }, r.text), el('td', null, r.for_name || '—'), el('td', null, STYLE[r.style] || r.style), el('td', null, MODE[r.mode] || r.mode), el('td', null, status(r)), el('td', null, fmt(r.ts)), el('td', null, r.expires ? fmt(r.expires) : '—'), el('td', { class: 'mono' }, r.uid || '—'), el('td', { class: 'mono' }, short(r.device)), el('td', null, hideBtn('lantern', r, redraw))), '还没有灯。');
     main.append(el('div', { class: 'card' }, el('h2', null, '孔明灯与长明灯'), p.box)); await p.load();
+  },
+  订单: async main => {
+    const KIND = { wish: '心愿牌', lantern: '灯', fulfill: '还愿金牌' }, CH = { jsapi: '微信内', h5: '手机浏览器', native: '扫码', mock: '模拟' };
+    const ST = { paid: ['已付款', 'ok'], pending: ['未付款', ''], closed: ['已关闭', ''] };
+    const p = pager('orders', ['下单时间', '项目', '类型', '金额（元）#', '方式', '状态', '付款时间', '订单号', '微信交易号', '账号', '设备'], r => el('tr', r.status === 'paid' ? null : { class: 'off' }, el('td', null, fmt(r.created)), el('td', { class: 'txt' }, r.item), el('td', null, KIND[r.kind] || r.kind), num((r.amount / 100).toFixed(2)), el('td', null, CH[r.channel] || r.channel), el('td', null, el('span', { class: 'tag ' + (ST[r.status] || ['', ''])[1] }, (ST[r.status] || [r.status])[0])), el('td', null, fmt(r.paid_ts)), el('td', { class: 'mono' }, r.no), el('td', { class: 'mono' }, r.tx || '—'), el('td', { class: 'mono' }, short(r.uid)), el('td', { class: 'mono' }, short(r.device))), '还没有订单。');
+    main.append(el('div', { class: 'card' }, el('h2', null, '订单'), el('div', { class: 'note' }, '点了「微信支付」就会生成订单；没付款的 15 分钟后在微信那边自动失效。退款请到微信支付商户平台操作。'), p.box)); await p.load();
   },
   被拦截: async main => {
     const p = pager('rejected', ['编号#', '内容', '命中', '时间', '设备'], r => el('tr', null, num(r.id), el('td', { class: 'txt' }, r.text), el('td', null, el('span', { class: 'tag red' }, r.word)), el('td', null, fmt(r.ts)), el('td', { class: 'mono' }, short(r.device))), '还没有被拦截的内容。');

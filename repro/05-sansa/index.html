@@ -93,6 +93,8 @@ body.in .hud{opacity:1}
 #pdesc{font:14px/1.7 var(--song);color:#ecd3a0}#pprice{font:600 30px/1.2 var(--song);color:#ffe08a}
 #pmsg{font:13px/1.6 var(--song);color:#9ee0b0;min-height:0}#pmsg:empty{display:none}
 #pfoot{font:11px/1.5 var(--song);color:#a88a5c}
+#pqr:empty{display:none}#pqr img{display:block;width:200px;height:200px;margin:2px auto 4px;background:#fff;padding:6px;border-radius:2px}#pqr p{margin:0;font:13px/1.6 var(--song);color:#ecd3a0}
+#pwx:disabled{opacity:.6;cursor:default}
 .wp.red{background:linear-gradient(160deg,#d8453a,#9c1f18);color:#fff2d0;border-color:#6a0c08}.wp.red i{color:#ffd9a8}
 .wp.gold{background:linear-gradient(160deg,#fff0b0,#dba630);border-color:#a07010;box-shadow:0 0 12px #ffd24a88}
 .wp .hy{position:static;display:inline-block;margin:4px 4px 0 0;border:1px solid currentColor;border-radius:2px;padding:1px 6px;font:12px/1.5 var(--kai)}
@@ -154,7 +156,7 @@ body.in .hud{opacity:1}
  <div class="lab">灯 样</div><div class="tier" id="lsty"></div><div class="lab">放 法</div><div class="tier" id="lmode"></div>
  <div id="lfor"><label><input type="checkbox" id="lforck"> 为他人点 <small>+¥9.9</small></label><input id="lforn" maxlength="8" placeholder="为谁点，如：爸妈" autocomplete="off"></div>
  <div id="lnote"></div><div class="acct"></div><div class="lrow"><button id="lclose">返回</button><button id="lgo">点灯</button></div></div></div>
-<div id="pay"><div id="pbox"><h3 id="ptit"></h3><div id="pdesc"></div><div id="pprice"></div><div id="pmsg"></div><button id="pwx"></button><button id="ptry">内测期间 · 免费体验一次</button><button id="pno">算了</button><div id="pfoot">线上祈愿 · 民俗体验，不涉及任何承诺</div></div></div>
+<div id="pay"><div id="pbox"><h3 id="ptit"></h3><div id="pdesc"></div><div id="pprice"></div><div id="pmsg"></div><div id="pqr"></div><button id="pwx"></button><button id="ptry">内测期间 · 免费体验一次</button><button id="pno">算了</button><div id="pfoot">线上祈愿 · 民俗体验，不涉及任何承诺</div></div></div>
 <div id="map"><div id="mbox"><svg id="msvg" viewBox="0 0 40 66"></svg><div id="mside"><h3>庙内地图</h3><div id="mleg"><span><i style="background:#ffd24a"></i>你</span><span><i style="background:#d0281c"></i>义兄弟</span><span>点地名 · 小人自己走过去</span></div><div id="mbro"></div><button id="mclose">收起</button></div></div></div>
 <div id="gate">
  <h2>忠义千秋 · 在线参拜</h2><h1>关帝庙</h1><div class="rule"></div>
@@ -1382,8 +1384,9 @@ function buildWish(){const Y=scene,red=Lam(0xa83426),wood=Lam(0x6a4024),tile=Lam
  rackGlow();$('#wclose').onclick=()=>{$('#wish').classList.remove('show');if(st.mode==='wish'){stopHero();hint();}};
  const tierUI=()=>{const e=$('#wtier');e.textContent='';for(const id in WTIER){const T_=WTIER[id],b=document.createElement('button');b.className=id===wTier?'on':'';b.innerHTML=`${T_.n}<small>${T_.p?'¥'+T_.p+' · ':'免费 · '}挂 ${T_.d>=365?'一年':T_.d+' 天'}</small>`;b.onclick=()=>{wTier=id;tierUI();};e.append(b);}};wishUI=tierUI;
  $('#wadd').onclick=async()=>{const v=$('#win').value.replace(/\s+/g,' ').trim().slice(0,40);if(!v){toast('先写下一句心愿');return;}if(!await textOK(v))return;
-  const tier=wTier,T_=WTIER[tier];if(T_.p&&!await paywall(`心愿${T_.n}`,T_.p,T_.desc))return;
-  const d=new Date(),nw={t:v,n:me.str,d:ymd(d),k:tier,ts:d.getTime(),f:0,id:0};myWishes.push(nw);if(myWishes.length>30)myWishes.shift();apiSend('POST','/wishes',{text:v,name:me.str,tier}).then(r=>{if(r&&r.http&&r.data.id){nw.id=r.data.id;saveWishes();}});
+  const tier=wTier,T_=WTIER[tier];let pr=null;if(T_.p&&!(pr=await paywall(`心愿${T_.n}`,T_.p,T_.desc,{kind:'wish',text:v,name:me.str,tier})))return;
+  const d=new Date(),nw={t:v,n:me.str,d:ymd(d),k:tier,ts:d.getTime(),f:0,id:0},R=pr&&pr.result;myWishes.push(nw);if(myWishes.length>30)myWishes.shift();presEv.push({k:'wish',t:tier});
+  if(R){nw.id=R.id;}else apiSend('POST','/wishes',{text:v,name:me.str,tier}).then(r=>{if(r&&r.http&&r.data.id){nw.id=r.data.id;saveWishes();}});
   const saved=saveWishes();$('#win').value='';$('#win').blur();wTier='wood';redrawRack();$('#wish').classList.remove('show');
   const k=hero.tok;hero.t.arms=1;hero.t.bow=.5;const gp=wPlq[WCELL[rackList().findIndex(w=>w.me&&w.ts===d.getTime())]]||wPlq[WCELL[0]];tw(1.2,q=>{gp.scale.setScalar(1+.8*Math.sin(q*Math.PI));},eout);play(sClack,.6);play(sQing,880,.4);wishFX(tier,gp,nw);
   rite('许愿',tier==='gold'?'鎏金高悬 · 此愿一年常在':tier==='red'?'红绸系愿 · 三十日常挂':'心诚则灵 · 此牌挂七日');
@@ -1391,7 +1394,7 @@ function buildWish(){const Y=scene,red=Lam(0xa83426),wood=Lam(0x6a4024),tile=Lam
 let wishUI=()=>{};
 // 还愿：如愿后回来答谢，顺带推荐换金牌
 async function huanYuan(idx){const w=myWishes[idx];if(!w||w.f)return;$('#wish').classList.remove('show');
- if(w.k!=='gold'&&await paywall('还愿金牌',WTIER.gold.p,'把这块心愿换成鎏金还愿牌 · 天降金色光柱 · 空中现出「如愿」金字 · 挂在最高处一年，让后来人看见你的好消息')){w.k='gold';w.ts=Date.now();}
+ if(w.k!=='gold'&&await paywall('还愿金牌',WTIER.gold.p,'把这块心愿换成鎏金还愿牌 · 天降金色光柱 · 空中现出「如愿」金字 · 挂在最高处一年，让后来人看见你的好消息',w.id?{kind:'fulfill',wish:w.id}:null)){w.k='gold';w.ts=Date.now();}
  w.f=1;if(w.id)apiSend('POST',`/wishes/${w.id}/fulfill`,{gold:w.k==='gold'});saveWishes();redrawRack();if(w.k==='gold'){const i=rackList().findIndex(x=>x.me&&x.ts===w.ts);wishFX('gold',wPlq[WCELL[Math.max(0,i)]],w);}rite('还愿','所愿得遂 · 叩谢关圣');play(sBell,.6);play(sQing,784,.5);toast('已还愿 · 可去大殿上一炷香、敬三爵酒，答谢关圣成全',5600);}
 function wishPanel(){wishUI();const L_=$('#wlist');L_.textContent='';const mk=(w,idx)=>{const d=document.createElement('div');d.className='wp'+(w.me?' me':'')+(w.k&&w.k!=='wood'?' '+w.k:'');const p=document.createElement('p');p.textContent=w.t;const i=document.createElement('i');
   i.textContent=w.me?`我 · ${WTIER[w.k].n} · ${w.d}`+(wAlive(w)?` · 挂到 ${ymd(w.ts+WTIER[w.k].d*DAY)}`:' · 已到期取下'):w.n+(w.d?' · '+w.d:'');d.append(p,i);
@@ -1437,17 +1440,95 @@ async function initLogin(){const szT=qs.get('sz_t');if(szT){qs.delete('sz_t');co
   if(szT){const r=await apiCall('POST','/login',{sz_t:szT},15000);if(r.http&&r.data.user){user=r.data.user;canLogin=true;toast('登录成功 · '+(user.nickname||''));break;}if(r.status===404)break;if(r.status<500){canLogin=true;loginMsg=r.data.error||'登录没有成功';break;}}
   else{const r=await apiCall('GET','/me',null,10000);if(r.http&&'user'in r.data){canLogin=true;user=r.data.user||null;break;}if(r.status===404)break;}}catch(e){}await sleep(2500);}
  if(szT&&!user&&!loginMsg){canLogin=true;loginMsg='登录没有成功';}acctUI();}
-/* ---------- 假付费：弹窗照常展示价格，点支付只记意向，可免费体验一次 ---------- */
-// 记录在本机 guandi_pay_v1：{i 项目, p 价格, a show|pay|trial|cancel, ts}；?paylog 打开时在控制台汇总
-const PKEY='guandi_pay_v1';let payLog=[];try{const a=JSON.parse(localStorage.getItem(PKEY)||'[]');if(Array.isArray(a))payLog=a.slice(-500);}catch(e){}
+/* ---------- 同庙香客：把此刻也在庙里的真人显示出来；真人少时用 NPC 补足 ---------- */
+// 每 1.5 秒上报自己的位置和姿势，取回别人的。真人登录了就显示头像和昵称，没登录显示名号。
+// NPC 数量 = 上限减去真人数，最少留 3 个（上限：电脑 10，手机 7；?npc=N 时固定为 N，不随真人增减）。
+const NPC_MAX=MOBILE?7:10,NPC_MIN=3,NPC_FIX=qs.has('npc'),PEER_MAX=MOBILE?10:20,POSE=['kneel','bow','arms','sit','shake'];
+const peers=new Map(),presEv=[];let presSeq=null,presBusy=false,presFirst=true,peerToastT=0,onlineN=1;
+function dropChar(c){const i=chars.indexOf(c);if(i>=0)chars.splice(i,1);const j=npcs.indexOf(c);if(j>=0)npcs.splice(j,1);if(c.cu){c.cu.by=null;c.cu=null;}if(c.seat){c.seat.by=null;c.seat=null;}if(bell.by===c)bell.by=null;if(drum.by===c)drum.by=null;
+ scene.remove(c.g);if(c.label.material.map)c.label.material.map.dispose();c.label.material.dispose();}
+const peerLook=id=>{const h=parseInt(id.slice(0,8),16)||0;return{robe:ROBES[h%ROBES.length],trim:TRIMS[(h>>>4)%TRIMS.length],ht:(h>>>8)&3,helm:(h>>>10)&1};};
+// 带头像的名牌：左边圆头像，右边昵称
+function avatarSprite(name,pid){const W=384,[c,g]=cv(W,64),txt=name.length>9?name.slice(0,8)+'…':name;g.font=`600 34px ${SONG}`;const tw_=Math.min(W-74,g.measureText(txt).width),x0=Math.max(4,(W-(tw_+66))/2);
+ const draw=im=>{g.clearRect(0,0,W,64);g.save();g.beginPath();g.arc(x0+28,32,26,0,6.2832);g.closePath();g.fillStyle='#5a4630';g.fill();if(im){g.clip();const m=Math.min(im.width,im.height);g.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,x0+2,6,52,52);}g.restore();
+  g.beginPath();g.arc(x0+28,32,26,0,6.2832);g.lineWidth=3;g.strokeStyle='#ffd978';g.stroke();g.font=`600 34px ${SONG}`;g.textBaseline='middle';g.textAlign='left';g.lineJoin='round';g.lineWidth=7;g.strokeStyle='rgba(20,8,4,.85)';g.strokeText(txt,x0+66,34,W-74);g.fillStyle='#fff6e2';g.fillText(txt,x0+66,34,W-74);};
+ draw(null);const t=tex(c),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,fog:false,transparent:true}));sp.renderOrder=20;
+ const im=new Image();if(API)im.crossOrigin='anonymous';im.onload=()=>{try{draw(im);t.needsUpdate=true;}catch(e){}};im.src=API+'/api/avatar/'+pid;return sp;}
+function peerLabel(c,name,av){c.g.remove(c.label);if(c.label.material.map)c.label.material.map.dispose();c.label.material.dispose();c.label=av?avatarSprite(name,c.peer):nameSprite(name,false);c.lw=av?2.1:1.75;c.g.add(c.label);c.pname=name;c.pav=av;c.name={full:name};}
+function peerUp(d){const name=String(d.nick||d.n||'香客').slice(0,20);let c=peers.get(d.id),isNew=false;
+ if(!c){isNew=true;c=mkChar({full:name},false,peerLook(d.id));c.peer=d.id;c.x=d.x;c.z=d.z;c.h=d.h;c.pname=name;c.pav=0;c.lag=0;c.ls=1.5;peers.set(d.id,c);
+  const r=new THREE.Mesh(G_.ring,new THREE.MeshBasicMaterial({color:0x9fe0ff,transparent:true,opacity:.55,depthWrite:false}));r.position.y=.03;r.scale.setScalar(.8);c.g.add(r);}   // 真人脚下有一圈淡青光环
+ if(c.pname!==name||c.pav!==d.av||(isNew&&d.av))peerLabel(c,name,d.av);
+ const dist=Math.hypot(d.x-c.x,d.z-c.z),still=d.x===c.px&&d.z===c.pz;c.lag=still&&dist>.5?c.lag+1:0;c.px=d.x;c.pz=d.z;
+ if(dist>14||c.lag>=2){c.x=d.x;c.z=d.z;c.path=null;c.lag=0;}                       // 离得太远或被挡住走不到：直接就位
+ else if(dist>.18){c.path=[[d.x,d.z]];c.spd=Math.min(6,Math.max(1.6,dist/1.3));}else c.path=null;
+ c.hT=d.h;POSE.forEach((k,i)=>{c.t[k]=+d.p[i]||0;});c.inc.visible=!!(d.f&1);c.tube.visible=!!(d.f&2);return isNew;}
+function peerEvent(e){const c=peers.get(e.id),who=c?c.pname:'有位香客';let msg='';
+ if(e.k==='lan'&&LSTY[e.s]){if(e.lamp){msg=`${who} 点了一盏长明灯`;setTimeout(syncState,1500);}else{msg=`${who} 放飞了一盏${LSTY[e.s].n}`;if(lanFly.length<12)launch(mkLantern(e.s,LSTY[e.s].m,'',1),LT.x+R(-.6,.6),LT.z+R(-.4,.4),1.6,{vy:R(.75,1),max:70,fade:3,sty:e.s});}}
+ else if(e.k==='wish'&&WTIER[e.t]){msg=`${who} 在许愿架挂上了${WTIER[e.t].n}`;setTimeout(syncState,1500);}
+ if(msg&&!st.lock&&performance.now()>peerToastT){peerToastT=performance.now()+3500;toast(msg,3600);}}
+function npcBalance(){if(NPC_FIX||st.lock)return;const want=Math.max(NPC_MIN,NPC_MAX-peers.size);
+ if(npcs.length>want){const c=npcs.filter(n=>!n.bro&&!n.summoned&&!(st.bros||[]).includes(n)).sort((a,b)=>distH(b)-distH(a))[0];if(c){npcs.splice(npcs.indexOf(c),1);c.leaving=true;cancel(c);}}
+ else if(npcs.length<want){const n=mkChar(mkName(),false);n.x=R(-1.2,1.2);n.z=48.2;n.h=Math.PI;npcs.push(n);npcLife(n,'wander');}}
+async function presTick(){if(presBusy||!online||!st.entered||document.hidden)return;presBusy=true;try{const ev=presEv.splice(0,3);
+ const r=await apiCall('POST','/presence',{x:+hero.x.toFixed(2),z:+hero.z.toFixed(2),h:+hero.h.toFixed(2),p:POSE.map(k=>hero.t[k]),f:(hero.inc.visible?1:0)|(hero.tube.visible?2:0),n:me.full,since:presSeq,ev},4000);
+ if(r.http&&Array.isArray(r.data.list)){presSeq=r.data.seq;onlineN=r.data.n||1;
+  const list=r.data.list.filter(d=>d&&/^[a-f0-9]{12}$/.test(d.id)&&Array.isArray(d.p)).sort((a,b)=>Math.hypot(a.x-hero.x,a.z-hero.z)-Math.hypot(b.x-hero.x,b.z-hero.z)).slice(0,PEER_MAX),ids=new Set(list.map(d=>d.id)),came=[];
+  for(const[id,c]of peers)if(!ids.has(id)){peers.delete(id);dropChar(c);}
+  for(const d of list)if(peerUp(d))came.push(peers.get(d.id).pname);
+  if(came.length&&!st.lock&&performance.now()>peerToastT){peerToastT=performance.now()+3500;toast(presFirst?`此刻庙中还有 ${list.length} 位香客`:`${came[0]} 入庙`,3200);}presFirst=false;
+  for(const e of r.data.ev||[])peerEvent(e);npcBalance();}}catch(e){}finally{presBusy=false;}}
+setInterval(presTick,1500);
+// 刚起殿时页面忙，第一次取数可能超时：没连上就隔几秒再试，不必等 90 秒一次的定时刷新
+async function syncBoot(){for(let i=0;i<8;i++){await syncState();if(online)return;await sleep(8000);}}
+/* ---------- 付费：服务器开了微信支付就真付款，没开就是假付费（弹窗照常展示价格，点支付只记意向，可免费体验一次） ---------- */
+// 意向记录在本机 guandi_pay_v1：{i 项目, p 价格, a show|pay|trial|cancel, ts}；?paylog 打开时在控制台汇总
+const PKEY='guandi_pay_v1';let payLog=[],PAY={mode:'off'};try{const a=JSON.parse(localStorage.getItem(PKEY)||'[]');if(Array.isArray(a))payLog=a.slice(-500);}catch(e){}
+const WXUA=/MicroMessenger/i.test(navigator.userAgent),payOn=()=>PAY.mode!=='off'&&online&&!API;   // 只在页面和接口同源时真付款（微信授权、H5 回跳都认这个域名）
 function payEv(i,p,a){payLog.push({i,p,a,ts:Date.now()});if(payLog.length>500)payLog.shift();try{localStorage.setItem(PKEY,JSON.stringify(payLog));}catch(e){}apiSend('POST','/pay',{item:i,price:p,action:a});}
 function paySummary(){const m={};for(const e of payLog){const r=m[e.i]||(m[e.i]={项目:e.i,价格:e.p,弹出:0,点支付:0,体验:0,取消:0});r[{show:'弹出',pay:'点支付',trial:'体验',cancel:'取消'}[e.a]]++;}return Object.values(m);}
-function paywall(item,price,desc){price=Math.round(price*100)/100;payEv(item,price,'show');const P=$('#pay'),wx=$('#pwx');$('#ptit').textContent=item;$('#pdesc').textContent=desc||'';$('#pprice').textContent='¥ '+price;$('#pmsg').textContent='';
- wx.style.display='';wx.textContent=`微信支付 ¥${price}`;P.classList.add('show');
- return new Promise(r=>{const done=v=>{P.classList.remove('show');wx.onclick=$('#ptry').onclick=$('#pno').onclick=P.onclick=null;r(v);};
-  wx.onclick=()=>{payEv(item,price,'pay');$('#pmsg').textContent='支付暂未开放（内测中）· 已记下你的心意，开放后第一时间告诉你。现在可以先免费体验。';wx.style.display='none';};
-  $('#ptry').onclick=()=>{payEv(item,price,'trial');done(true);};$('#pno').onclick=()=>{payEv(item,price,'cancel');done(false);};
-  P.onclick=e=>{if(e.target===P){payEv(item,price,'cancel');done(false);}};});}
+// 轮询订单直到付款成功（返回订单）、关闭（返回 null）或 alive() 变假
+async function pollOrder(no,alive,ms=9e5){const t0=Date.now();while(alive()&&Date.now()-t0<ms){try{const r=await apiCall('GET','/order/'+no,null,8000);if(r.http){if(r.data.status==='paid')return r.data;if(r.data.status==='closed')return null;}}catch(e){}await sleep(2000);}return null;}
+const wxBridge=()=>window.WeixinJSBridge?Promise.resolve(window.WeixinJSBridge):new Promise(r=>document.addEventListener('WeixinJSBridgeReady',()=>r(window.WeixinJSBridge),{once:true}));
+// order：要买的东西 {kind:'wish'|'lantern'|'fulfill', ...}。真付款成功时返回 {result: 服务器发放的结果}，假付费体验时返回 true，没付返回 false
+function paywall(item,price,desc,order){price=Math.round(price*100)/100;const real=payOn();
+ if(real&&!order){toast('这一项还没同步到服务器，暂时不能付款');return Promise.resolve(false);}
+ payEv(item,price,'show');const P=$('#pay'),wx=$('#pwx'),msg=$('#pmsg'),qrb=$('#pqr');$('#ptit').textContent=item;$('#pdesc').textContent=desc||'';$('#pprice').textContent='¥ '+price;msg.textContent='';qrb.textContent='';
+ wx.style.display='';wx.disabled=false;wx.textContent=`微信支付 ¥${price}`;$('#ptry').style.display=real?'none':'';P.classList.add('show');
+ return new Promise(r=>{let open=true;const done=v=>{open=false;P.classList.remove('show');qrb.textContent='';wx.onclick=$('#ptry').onclick=$('#pno').onclick=P.onclick=null;r(v);};
+  const cancel=()=>{payEv(item,price,'cancel');done(false);};$('#pno').onclick=cancel;P.onclick=e=>{if(e.target===P)cancel();};
+  if(!real){wx.onclick=()=>{payEv(item,price,'pay');msg.textContent='支付暂未开放（内测中）· 已记下你的心意，开放后第一时间告诉你。现在可以先免费体验。';wx.style.display='none';};
+   $('#ptry').onclick=()=>{payEv(item,price,'trial');done(true);};return;}
+  const paid=o=>{if(open){toast('付款成功 · 多谢');done({result:o.result});}};
+  const waitPaid=async no=>{const o=await pollOrder(no,()=>open);if(o)paid(o);else if(open){msg.textContent='订单已关闭，可以重新付款';wx.disabled=false;wx.style.display='';qrb.textContent='';}};
+  wx.onclick=async()=>{payEv(item,price,'pay');wx.disabled=true;msg.textContent='正在下单……';
+   const ch=WXUA?'jsapi':MOBILE?'h5':'native';let r;
+   try{r=await apiCall('POST','/order',{...order,item,channel:ch,back:location.pathname+location.search},15000);}catch(e){r={http:false,data:{error:'网络不太好，再试一次'}};}
+   if(!open)return;
+   if(r.status===409&&r.data.oauth){msg.textContent='先在微信里授权一下，回来再点一次支付';location.href=r.data.oauth;return;}
+   if(!r.http){msg.textContent=r.data.error||'下单没有成功，再试一次';wx.disabled=false;return;}
+   const d=r.data;if(d.amount!==Math.round(price*100))$('#pprice').textContent='¥ '+d.amount/100;
+   if(d.channel==='mock'){msg.textContent='测试环境 · 模拟付款';wx.textContent='模拟付款成功';wx.disabled=false;
+    wx.onclick=async()=>{wx.disabled=true;msg.textContent='正在确认付款……';await apiCall('POST',`/order/${d.no}/mockpay`,null,15000).catch(()=>null);waitPaid(d.no);};return;}
+   if(d.jsapi){msg.textContent='';const B=await wxBridge();B.invoke('getBrandWCPayRequest',d.jsapi,res=>{const e=String(res&&res.err_msg||'');
+     if(/:ok$/.test(e)){msg.textContent='正在确认付款……';waitPaid(d.no);}else{msg.textContent=/cancel/.test(e)?'已取消付款':'付款没有成功：'+e;wx.disabled=false;}});return;}
+   if(d.h5_url){try{sessionStorage.setItem('guandi_payorder',d.no);}catch(e){}msg.textContent='正在打开微信……';location.href=d.h5_url;return;}
+   if(d.qr){wx.style.display='none';msg.textContent='';const img=new Image();img.src=d.qr;img.alt='微信支付二维码';const t=document.createElement('p');t.textContent=MOBILE?'截屏后在微信「扫一扫」里从相册识别，或在微信里打开本页付款':'请用手机微信扫一扫付款';qrb.append(img,t);waitPaid(d.no);return;}
+   msg.textContent='下单没有成功，再试一次';wx.disabled=false;};});}
+// 把服务器发放的东西补进本机（H5 付款跳回来时，页面是新开的）
+function applyPaid(R){if(!R)return;
+ if(R.kind==='wish'&&!myWishes.some(w=>w.id===R.id)){myWishes.push({t:String(R.t).slice(0,40),n:String(R.n||'').slice(0,24),d:ymd(R.ts),k:WTIER[R.k]?R.k:'wood',ts:+R.ts,f:0,id:R.id});if(myWishes.length>30)myWishes.shift();saveWishes();if(wAtlas)redrawRack();}
+ else if(R.kind==='lantern'&&R.m!=='fly'&&LSTY[R.s]&&!myLamps.some(l=>l.id===R.id)){myLamps.push({t:String(R.t).slice(0,24),s:R.s,f:String(R.f||'').slice(0,8),ts:+R.ts,d:Math.max(1,Math.round((R.exp-R.ts)/DAY)),id:R.id});if(myLamps.length>12)myLamps.shift();saveLamps();if(lanLight)hangLamps();}
+ else if(R.kind==='fulfill'){const w=myWishes.find(x=>x.id===R.id);if(w){w.k='gold';w.f=1;w.ts=+R.ts;saveWishes();if(wAtlas)redrawRack();}}}
+const PAID_MSG={wish:'付款成功 · 心愿牌已挂上许愿架',lantern:'付款成功 · 你的灯已经点上',fulfill:'付款成功 · 已换成还愿金牌'};
+async function initPay(){if(!online||API)return;for(let i=0;i<3&&PAY.mode==='off';i++){try{const r=await apiCall('GET','/pay/config',null,12000);if(r.http&&r.data.mode){PAY=r.data;break;}if(r.status===404)break;}catch(e){}await sleep(2500);}if(!payOn())return;
+ // 微信里付款要 openid：第一次进来静默授权跳一趟（每次打开页面最多一次）
+ if(WXUA&&PAY.jsapi&&!PAY.openid){let tried=true;try{tried=sessionStorage.getItem('guandi_oauth')==='1';sessionStorage.setItem('guandi_oauth','1');}catch(e){}
+  if(!tried){location.href='/api/wx/oauth?back='+encodeURIComponent(location.pathname+location.search);return;}}
+ // H5 付款后微信会带 ?payorder=订单号 跳回来
+ let no=qs.get('payorder');try{no=no||sessionStorage.getItem('guandi_payorder');sessionStorage.removeItem('guandi_payorder');}catch(e){}
+ if(qs.has('payorder')){const u=new URL(location.href);u.searchParams.delete('payorder');try{history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}}
+ if(no&&/^GD\w{8,40}$/.test(no)){const o=await pollOrder(no,()=>true,2e4);if(o&&o.result){applyPaid(o.result);toast(PAID_MSG[o.result.kind]||'付款成功',5600);}else toast('还没有查到付款结果 · 如果已经付款，稍后刷新页面看看',5600);}}
 
 /* ---------- 付费特效：火花粒子 / 天降光柱 / 空中大字 / 光晕 / 青龙 ---------- */
 let SP=null,haloTex=null,pilTex=null;const FXC={gold:[3.2,2.1,.5],lotus:[3,1.1,1.7],dragon:[.5,2.6,2],red:[3,.55,.35],paper:[2.6,1.4,.5]};
@@ -1567,14 +1648,16 @@ function lanOrder(){const fo=$('#lforck').checked,forN=fo?$('#lforn').value.repl
  const extra=!p&&!lanFree();if(extra){p=1;parts.push('今日再放一盏');}return{sty:lanSty,mode:lanMode,fo,forN,p:Math.round(p*100)/100,item:parts.join(' · '),extra};}
 function lanUI(){const mk=(el,D,cur,set,sub)=>{const e=$(el);e.textContent='';for(const id in D){const b=document.createElement('button');b.className=id===cur?'on':'';b.innerHTML=`${D[id].n}<small>${D[id].p?'¥'+D[id].p:'免费'}${sub?' · '+sub(D[id]):''}</small>`;b.onclick=()=>{set(id);lanUI();};e.append(b);}};
  mk('#lsty',LSTY,lanSty,v=>lanSty=v,S=>S.fx);mk('#lmode',LMODE,lanMode,v=>lanMode=v,M=>M.s);$('#lforn').style.visibility=$('#lforck').checked?'visible':'hidden';
- const o=lanOrder();$('#lnote').textContent=o.p?`合计 ¥${o.p}（内测期间可免费体验）`:lanFree()?'今日免费一盏 · 纸灯放飞':'今日免费的一盏已放过';$('#lgo').textContent=o.p?`点灯 ¥${o.p}`:'点灯';}
+ const o=lanOrder();$('#lnote').textContent=o.p?(payOn()?`合计 ¥${o.p}`:`合计 ¥${o.p}（内测期间可免费体验）`):lanFree()?'今日免费一盏 · 纸灯放飞':'今日免费的一盏已放过';$('#lgo').textContent=o.p?`点灯 ¥${o.p}`:'点灯';}
 function lanPanel(k){lanUI();$('#lan').classList.add('show');
  $('#lgo').onclick=async()=>{const t=$('#lin').value.replace(/\s+/g,' ').trim().slice(0,24);if(!t){toast('先在灯上写一句话');return;}const o=lanOrder();if(o.fo&&!o.forN){toast('写上为谁点灯');return;}if(!await textOK(t,o.forN))return;
-  const fxd=LSTY[o.sty].p?FXD[o.sty]+' · ':'';if(o.p&&!await paywall(o.item,o.p,fxd+(o.mode==='fly'?'随风升上夜空，满天灯火里有你这一盏':`长明灯一路流光飞入大殿檐下，空中现出「长明」，灯身常带光晕，亮 ${LMODE[o.mode].d>=365?'一年':LMODE[o.mode].d+' 天'}`)))return;
-  if(hero.tok!==k)return;$('#lan').classList.remove('show');$('#lin').value='';$('#lin').blur();run(()=>lightLantern({...o,t},k),k);};}
+  const fxd=LSTY[o.sty].p?FXD[o.sty]+' · ':'';let pr=null;if(o.p&&!(pr=await paywall(o.item,o.p,fxd+(o.mode==='fly'?'随风升上夜空，满天灯火里有你这一盏':`长明灯一路流光飞入大殿檐下，空中现出「长明」，灯身常带光晕，亮 ${LMODE[o.mode].d>=365?'一年':LMODE[o.mode].d+' 天'}`),{kind:'lantern',text:t,name:me.str,style:o.sty,mode:o.mode,forName:o.forN})))return;
+  const paidR=pr&&pr.result;if(paidR&&hero.tok!==k){applyPaid(paidR);toast(PAID_MSG.lantern,4200);return;}
+  if(hero.tok!==k)return;$('#lan').classList.remove('show');$('#lin').value='';$('#lin').blur();run(()=>lightLantern({...o,t,paid:paidR},k),k);};}
 function actLantern(){const k=begin('lantern');if(k<0)return;run(async()=>{hint('前往放灯台……');await GO(hero,k,LT.x,LT.z+1.7);hero.hT=Math.PI;await WT(hero,k,.4);hint('在灯上写一句话 · 点灯');lanPanel(k);},k);}
 async function lightLantern(o,k){const ok=()=>hero.tok===k,fx=hero.x,fz=hero.z-.75,L0=mkLantern(o.sty,o.t,o.forN,.12),g=L0.g;L0.fm.opacity=0;g.position.set(fx,1.25,fz);g.scale.setScalar(.01);scene.add(g);
- if(!o.p||o.extra)lanUse();o.sent=apiSend('POST','/lanterns',{text:o.t,name:me.str,style:o.sty,mode:o.mode,forName:o.forN});
+ if(!o.p||o.extra)lanUse();presEv.push({k:'lan',s:o.sty,m:o.mode});o.sent=o.paid?Promise.resolve({http:true,data:o.paid}):apiSend('POST','/lanterns',{text:o.t,name:me.str,style:o.sty,mode:o.mode,forName:o.forN});
+ Promise.resolve(o.sent).then(r=>{if(r&&r.status===402){lanUse();toast((r.data.error||'这盏灯没有放成')+' · 没有保存',5200);}});
  const paid=LSTY[o.sty].p>0,sc=paid?1.15:1,C=FXC[o.sty];hero.t.arms=1;tp.cine=cine([fx+2.4,1.5,fz+3.4],[fx,1.5,fz],40);tw(.7,q=>g.scale.setScalar(Math.max(.01,q*sc)),eout);await WT(hero,k,.9);
  hint('点燃灯芯……');play(sQing,660,.4);await tw(1.8,q=>{L0.mat.emissiveIntensity=.15+q*.95;L0.fm.opacity=q;lanLight.intensity=q*3;lanLight.position.set(fx,1.1,fz);openPets(L0,q);if(paid&&Math.random()<.5)spark(fx+R(-.4,.4),1.2+R(-.3,.4),fz+R(-.4,.4),0,R(.2,.6),0,C,R(.6,1.2),.05,.96);});if(!ok()){scene.remove(g);lanLight.intensity=0;throw 0;}
  const d=new Date(),fly=o.mode==='fly',days=LMODE[o.mode].d;
@@ -1651,7 +1734,9 @@ async function broAct(n,k){n.calm=true;
  if(Math.random()<.62){let p=null;for(let i=0;i<24&&!p;i++){const a=R(0,6.283),r=R(2.2,5.5),x=hero.x+Math.sin(a)*r,z=hero.z+Math.cos(a)*r;if(navFree(x,z))p=[x,z];}   // 平日多在你左近
   if(p){await navTo(n,p[0],p[1],k);if(n.tok!==k)throw 0;n.hT=angTo(n,hero);await WT(n,k,R(2.5,6));n.hT=null;return;}}
  await npcAct(n,k,pick(['wander','incY','hall','wander']));n.calm=true;}
-async function npcLife(n,first){for(;;){while(n.summoned)await wait(.5);const k=++n.tok;try{if(n.bro)await broAct(n,k);else await npcAct(n,k,first);}catch(e){if(e!==0)console.error(e);}first=null;
+async function npcLife(n,first){for(;;){while(n.summoned)await wait(.5);
+ if(n.leaving){for(let i=0;i<2;i++){const k=++n.tok;try{await GO(n,k,R(-1.2,1.2),48.2,2.6);break;}catch(e){}}dropChar(n);return;}   // 真人多了，这位香客走出山门
+ const k=++n.tok;try{if(n.bro)await broAct(n,k);else await npcAct(n,k,first);}catch(e){if(e!==0)console.error(e);}first=null;
  if(!n.summoned&&n.tok===k){Object.assign(n.t,{kneel:0,bow:0,arms:0,sit:0,shake:0});if(n.cu){n.cu.by=null;n.cu=null;}if(n.seat){n.seat.by=null;n.seat=null;}if(bell.by===n)bell.by=null;if(drum.by===n)drum.by=null;n.inc.visible=false;n.hT=null;}
  await wait(R(.3,1.2));}}
 
@@ -1697,7 +1782,7 @@ function frame(){requestAnimationFrame(frame);if(document.hidden)return;const dt
  // 键盘
  const fx=((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0),fz=((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0);
  if((fx||fz)&&st.entered&&!st.lock){if(st.mode||hero.path){stopHero();hint();}if(tp.gaze)setGaze(false);const sy=Math.sin(tp.yaw),cy=Math.cos(tp.yaw),l=1/Math.hypot(fx,fz);hero.vx=(-sy*fz+cy*fx)*l;hero.vz=(-cy*fz-sy*fx)*l;}else hero.vx=hero.vz=0;
- for(const c of chars){stepChar(c,dt,t);const d=camera.position.distanceTo(c.g.position);c.label.visible=d<44&&tp.gz<.5;const s=Math.min(2.8,Math.max(.1,d*.085));c.label.scale.set(c.lw*s,.35*s,1);c.label.position.y=1.3+.2*s;}
+ for(const c of chars){stepChar(c,dt,t);const d=camera.position.distanceTo(c.g.position);c.label.visible=d<44&&tp.gz<.5;const s=Math.min(2.8,Math.max(.1,d*.085));{const m=c.ls||1;c.label.scale.set(c.lw*s*m,.35*s*m,1);c.label.position.y=1.3+.2*s*m;}}
  if(marker.material.opacity>0){marker.material.opacity=Math.max(0,marker.material.opacity-dt*1.3);marker.scale.multiplyScalar(1+dt*.9);}
  jiaoTick(dt);refreshCtx();updateCamera(dt,t);mapTick();
  {camera.updateMatrixWorld();camera.getWorldDirection(_sd);const dz=_sb.set(0,5.9,-6.45).sub(camera.position).dot(_sd);   // 香烟避让神像：头、膝两点的屏幕位置
@@ -1723,11 +1808,11 @@ try{
  hero=mkChar(me,true);hero.x=0;hero.z=43.5;hero.h=Math.PI;
  if(qs.get('at')){const a=qs.get('at').split(',').map(Number);hero.x=a[0];hero.z=a[1];}
  for(const q of['yaw','pitch','dist'])if(qs.get(q)){tp[q]=+qs.get(q);if(q==='dist')tp.distT=tp.cd=tp.dist;}
- const NN=qs.get('npc')?+qs.get('npc'):(MOBILE?7:14),FIRST=['kneel','incY','kneel','wander','hall','incH','wander','circle','sit','wander','kneel','wander','bell','wander'];
+ const NN=qs.get('npc')?+qs.get('npc'):NPC_MAX,FIRST=['kneel','incY','kneel','wander','hall','incH','wander','circle','sit','wander','kneel','wander','bell','wander'];
  if(sworn)sworn.bros.forEach(b=>{const n=mkChar({full:b.n.full,zi:b.n.zi,ttl:b.n.ttl||'',str:`${b.n.full} 字${b.n.zi}`},false,b.look);npcs.push(n);setBro(n,b.rel==='义兄'?'义兄':'义弟');
   let p=null;for(let q=0;q<40&&!p;q++){const a=R(0,6.283),r=R(5,9),x=hero.x+Math.sin(a)*r,z=hero.z+Math.cos(a)*r;if(navFree(x,z))p=[x,z];}if(!p)p=rndYard();n.x=p[0];n.z=p[1];n.h=angTo(n,hero);n.greetT=1e9;npcLife(n,null);});
  for(let i=0;i<Math.max(0,NN-BRO.length);i++){const n=mkChar(mkName(),false);npcs.push(n);const a=FIRST[i%FIRST.length];if(a==='kneel'||a==='hall'||a==='incH'){n.x=R(-7,7);n.z=R(6,10);n.h=Math.PI;}else{const p=rndYard();n.x=p[0];n.z=p[1];n.h=R(0,6.28);}npcLife(n,a);}
- resize();bindInput();renderer.compile(scene,camera);frame();initLogin().then(syncState);setInterval(syncState,90000);
+ resize();bindInput();renderer.compile(scene,camera);frame();initLogin().then(syncBoot).then(initPay);setInterval(syncState,90000);
 }catch(e){console.error(e);fail('起殿失败：'+(e&&e.message||e));return;}
 $('#load').textContent='山门已开';const eb=$('#enter');eb.disabled=false;
 const enter=()=>{if(st.entered)return;st.entered=true;audioInit();$('#gate').classList.add('gone');document.body.classList.add('in');hint();toast(`${me.ttl} · ${me.str} 入庙`,4200);play(sBell,.45);
@@ -1735,7 +1820,7 @@ const enter=()=>{if(st.entered)return;st.entered=true;audioInit();$('#gate').cla
  setTimeout(()=>{const o=myWishes.filter(w=>!w.f&&wAlive(w)&&Date.now()-w.ts>7*DAY).sort((a,b)=>a.ts-b.ts)[0];if(o)toast(`你 ${Math.floor((Date.now()-o.ts)/DAY)} 天前许的愿「${o.t.slice(0,10)}」，如愿了吗？去许愿架看看`,7000);},5200);
  if(qs.has('paylog'))console.table(paySummary());};
 eb.addEventListener('click',enter);
-window.__t={st,tp,enter,scene,camera,renderer,L,me,fated,statue,tweens,chars,npcs,get hero(){return hero;},actBow,actIncense,actQian,actSalute,actCtx,walkTo,cancel,CU,SPOTS,OBS,QIAN,simJiao,wineCups,get stream(){return stream;},jiao,actJiao,actWine,actWish,get myWishes(){return myWishes;},syncState,DID,get online(){return online;},get user(){return user;},get myLamps(){return myLamps;},loginGo,FAKEW,FAKEL,actLantern,lightLantern,paywall,paySummary,get payLog(){return payLog;},get lanFly(){return lanFly;},get myLamps(){return myLamps;},LT,LAMP_SLOTS,ATT,BRO,NAV,PLACES,SG,navPath,navTo,navFree,goTo,openMap,get sworn(){return sworn;},get mapOn(){return mapOn;},JKEY};window.__ready=true;
+window.__t={st,tp,enter,scene,camera,renderer,L,me,fated,statue,tweens,chars,npcs,get hero(){return hero;},actBow,actIncense,actQian,actSalute,actCtx,walkTo,cancel,CU,SPOTS,OBS,QIAN,simJiao,wineCups,get stream(){return stream;},jiao,actJiao,actWine,actWish,get myWishes(){return myWishes;},syncState,DID,get online(){return online;},get user(){return user;},peers,presTick,get onlineN(){return onlineN;},get myLamps(){return myLamps;},loginGo,FAKEW,FAKEL,actLantern,lightLantern,paywall,paySummary,get PAY(){return PAY;},get payLog(){return payLog;},get lanFly(){return lanFly;},get myLamps(){return myLamps;},LT,LAMP_SLOTS,ATT,BRO,NAV,PLACES,SG,navPath,navTo,navFree,goTo,openMap,get sworn(){return sworn;},get mapOn(){return mapOn;},JKEY};window.__ready=true;
 if(qs.has('auto'))enter();
 })();
 </script>
