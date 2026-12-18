@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>关帝庙 · 后台</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--line:#e4dfd3;--ink:#2a2620;--sub:#7a7265;--red:#a3261d;--gold:#9a6a12;--ok:#2d6a3e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+header h1{margin:0;font-size:17px;font-weight:600}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:1px solid transparent;background:none;padding:6px 12px;border-radius:6px;font:inherit;color:var(--sub);cursor:pointer}
+nav button.on{background:var(--red);color:#fff}
+.sp{flex:1}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:15px}
+.note{color:var(--sub);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.tile b{display:block;font-size:24px;line-height:1.3;font-variant-numeric:tabular-nums}
+.tile span{color:var(--sub);font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
+th{color:var(--sub);font-weight:500;font-size:13px}
+td.txt{white-space:normal;min-width:180px;max-width:420px;word-break:break-all}
+td.num,th.num{text-align:right}
+tr.off td{color:#a9a294}
+.tag{display:inline-block;padding:0 7px;border-radius:10px;font-size:12px;border:1px solid var(--line);color:var(--sub)}
+.tag.gold{color:var(--gold);border-color:#d9c08a}.tag.red{color:var(--red);border-color:#dcaaa5}.tag.ok{color:var(--ok);border-color:#a9cdb3}
+button.act{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 10px;font:inherit;cursor:pointer}
+button.act.danger{color:var(--red);border-color:#dcaaa5}
+button.act:disabled{opacity:.5;cursor:default}
+.more{display:block;margin:12px auto 0}
+#login{max-width:360px;margin:12vh auto 0}
+#login input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;margin:8px 0}
+#login button{width:100%;padding:9px;border:0;border-radius:6px;background:var(--red);color:#fff;font:inherit;cursor:pointer}
+#msg{color:var(--red);min-height:1.6em}
+img.av{width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;background:#eee}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--sub)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="login" class="card" hidden>
+  <h2>关帝庙 · 后台</h2>
+  <div class="note">输入后台密钥。密钥只保存在这个浏览器标签页里，关掉就要重新输入。</div>
+  <form id="lform"><input id="key" type="password" autocomplete="off" placeholder="后台密钥"><button>进入</button></form>
+  <div id="msg"></div>
+</div>
+<div id="app" hidden>
+  <header>
+    <h1>关帝庙 · 后台</h1>
+    <nav id="nav"></nav>
+    <span class="sp"></span>
+    <button class="act" id="refresh">刷新</button>
+    <button class="act" id="quit">退出</button>
+  </header>
+  <main id="main"></main>
+</div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+// 所有来自用户的文字都用 textContent 写入，不拼 HTML
+const el = (tag, props, ...kids) => { const e = document.createElement(tag); if (props) for (const k in props) { if (k === 'class') e.className = props[k]; else if (k.startsWith('on')) e[k] = props[k]; else e.setAttribute(k, props[k]); } for (const c of kids) if (c != null && c !== false) e.append(c); return e; };
+const SK = 'guandi_admin_key';
+let KEY = sessionStorage.getItem(SK) || '';
+async function api(path, body) {
+  const r = await fetch('/api/admin/' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Admin-Key': KEY, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (r.status === 403) { const e = new Error('密钥不对'); e.auth = 1; throw e; }
+  if (!r.ok) throw new Error(d.error || '请求失败（' + r.status + '）');
+  return d;
+}
+const two = n => String(n).padStart(2, '0');
+const fmt = ts => { if (!ts) return '—'; const d = new Date(ts); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`; };
+const pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '—';
+const short = s => s ? String(s).slice(0, 8) : '—';
+const TIER = { wood: ['木牌', ''], red: ['红绸牌', 'red'], gold: ['金牌', 'gold'] };
+const STYLE = { paper: '纸灯', lotus: '莲花灯', gold: '关帝金灯', dragon: '青龙灯' };
+const MODE = { fly: '放飞', l7: '长明 7 天', l30: '长明 30 天', l365: '长明 1 年' };
+const table = (heads, rows) => el('div', { class: 'scroll' }, el('table', null, el('thead', null, el('tr', null, ...heads.map(h => el('th', h.endsWith('#') ? { class: 'num' } : null, h.replace('#', ''))))), el('tbody', null, ...rows)));
+const num = v => el('td', { class: 'num' }, String(v));
+const empty = t => el('div', { class: 'note' }, t);
+
+function status(r) {
+  if (r.hidden === 2) return el('span', { class: 'tag red' }, '已隐藏');
+  if (r.hidden === 1) return el('span', { class: 'tag' }, '用户取下');
+  if (r.expires && r.expires < Date.now()) return el('span', { class: 'tag' }, '已过期');
+  if (r.mode === 'fly') return el('span', { class: 'tag ok' }, '已放飞');
+  return el('span', { class: 'tag ok' }, '展示中');
+}
+function hideBtn(kind, r, redraw) {
+  if (r.hidden === 1) return null;
+  const hid = r.hidden === 2;
+  return el('button', { class: 'act' + (hid ? '' : ' danger'), onclick: async ev => {
+    if (!hid && !confirm('隐藏后，其他人就看不到这条内容了。确定隐藏？')) return;
+    ev.target.disabled = true;
+    try { await api('hide', { kind, id: r.id, hidden: hid ? 0 : 2 }); r.hidden = hid ? 0 : 2; redraw(); } catch (e) { alert(e.message); ev.target.disabled = false; }
+  } }, hid ? '恢复' : '隐藏');
+}
+// 带「加载更多」的列表：每页 50 条，按编号从新到旧
+function pager(path, heads, rowOf, emptyText) {
+  const box = el('div'), rows = []; let done = false;
+  const draw = () => { box.textContent = ''; if (!rows.length) return box.append(empty(emptyText)); box.append(table(heads, rows.map(r => rowOf(r, draw)))); if (!done) box.append(el('button', { class: 'act more', onclick: load }, '加载更多')); };
+  const load = async () => { const d = await api(path + (rows.length ? '?before=' + rows[rows.length - 1].id : '')); rows.push(...d.rows); done = d.rows.length < d.lim; draw(); };
+  return { box, load };
+}
+
+const VIEWS = {
+  概览: async main => {
+    const d = await api('overview'), t = d.totals;
+    main.append(el('div', { class: 'tiles' }, ...[['进庙设备', t.devices], ['登录用户', t.users], ['心愿', t.wishes], ['灯', t.lanterns], ['被拦截的内容', t.rejected]].map(([k, v]) => el('div', { class: 'tile' }, el('b', null, String(v)), el('span', null, k)))));
+    main.append(el('div', { class: 'card' }, el('h2', null, '付费意向 · 按项目（累计）'),
+      d.pay.length ? table(['项目', '价格#', '弹出#', '点支付#', '点支付率#', '免费体验#', '取消#', '设备数#'], d.pay.map(p => el('tr', null, el('td', null, p.item), num('¥' + p.price), num(p.shown), num(p.pay), num(pct(p.pay, p.shown)), num(p.trial), num(p.cancel), num(p.devices)))) : empty('还没有人打开过付费弹窗。'),
+      el('div', { class: 'note' }, '点支付率 = 点了「微信支付」的次数 ÷ 弹窗弹出的次数。现在是假付费，点支付不会真的扣钱。')));
+    main.append(el('div', { class: 'card' }, el('h2', null, '最近 30 天 · 按天'),
+      table(['日期', '进庙设备#', '新登录用户#', '心愿#', '灯#', '付费弹出#', '点支付#', '免费体验#', '取消#'], d.daily.map(r => el('tr', r.visits || r.wishes || r.lanterns || r.shown ? null : { class: 'off' }, el('td', null, r.d), num(r.visits), num(r.users), num(r.wishes), num(r.lanterns), num(r.shown), num(r.pay), num(r.trial), num(r.cancel)))),
+      el('div', { class: 'note' }, '日期按北京时间。「进庙设备」是当天打开过页面并连上服务器的设备数，从 2026-12-18 开始记录。')));
+  },
+  心愿: async main => {
+    const p = pager('wishes', ['编号#', '心愿', '名号', '档位', '状态', '时间', '到期', '账号', '设备', ''], (r, redraw) => el('tr', r.hidden ? { class: 'off' } : null, num(r.id), el('td', { class: 'txt' }, r.text, r.fulfilled ? el('span', { class: 'tag gold' }, '已还愿') : null), el('td', null, r.name || '—'), el('td', null, el('span', { class: 'tag ' + (TIER[r.tier] || ['', ''])[1] }, (TIER[r.tier] || [r.tier])[0])), el('td', null, status(r)), el('td', null, fmt(r.ts)), el('td', null, fmt(r.expires)), el('td', { class: 'mono' }, r.uid || '—'), el('td', { class: 'mono' }, short(r.device)), el('td', null, hideBtn('wish', r, redraw))), '还没有心愿。');
+    main.append(el('div', { class: 'card' }, el('h2', null, '心愿'), p.box)); await p.load();
+  },
+  灯: async main => {
+    const p = pager('lanterns', ['编号#', '灯上的话', '为谁点', '灯样', '放法', '状态', '时间', '到期', '账号', '设备', ''], (r, redraw) => el('tr', r.hidden ? { class: 'off' } : null, num(r.id), el('td', { class: 'txt' }, r.text), el('td', null, r.for_name || '—'), el('td', null, STYLE[r.style] || r.style), el('td', null, MODE[r.mode] || r.mode), el('td', null, status(r)), el('td', null, fmt(r.ts)), el('td', null, r.expires ? fmt(r.expires) : '—'), el('td', { class: 'mono' }, r.uid || '—'), el('td', { class: 'mono' }, short(r.device)), el('td', null, hideBtn('lantern', r, redraw))), '还没有灯。');
+    main.append(el('div', { class: 'card' }, el('h2', null, '孔明灯与长明灯'), p.box)); await p.load();
+  },
+  被拦截: async main => {
+    const p = pager('rejected', ['编号#', '内容', '命中', '时间', '设备'], r => el('tr', null, num(r.id), el('td', { class: 'txt' }, r.text), el('td', null, el('span', { class: 'tag red' }, r.word)), el('td', null, fmt(r.ts)), el('td', { class: 'mono' }, short(r.device))), '还没有被拦截的内容。');
+    main.append(el('div', { class: 'card' }, el('h2', null, '被敏感词拦下的内容'), el('div', { class: 'note' }, '这些内容没有发布出去。用来检查词库有没有误拦或漏拦。'), p.box)); await p.load();
+  },
+  用户: async main => {
+    const d = await api('users');
+    main.append(el('div', { class: 'card' }, el('h2', null, '登录用户'), d.rows.length ? table(['', '昵称', '账号', '心愿#', '灯#', '登录次数#', '首次登录', '最近登录'], d.rows.map(u => el('tr', null, el('td', null, /^https:\/\//.test(u.avatar || '') ? el('img', { class: 'av', src: u.avatar, alt: '', referrerpolicy: 'no-referrer' }) : null), el('td', null, u.nickname || '—'), el('td', { class: 'mono' }, u.uid), num(u.wishes), num(u.lanterns), num(u.logins), el('td', null, fmt(u.created)), el('td', null, fmt(u.last_login))))) : empty('还没有人登录。'),
+      el('div', { class: 'note' }, '只列登录过的用户，最多 300 人，按最近登录排序。没登录的访客只算在「进庙设备」里。')));
+  },
+};
+let cur = '概览';
+async function show(name) {
+  cur = name; for (const b of $('#nav').children) b.classList.toggle('on', b.textContent === name);
+  const main = $('#main'); main.textContent = ''; main.append(empty('加载中…'));
+  const box = el('div');
+  try { await VIEWS[name](box); if (cur === name) { main.textContent = ''; main.append(box); } }
+  catch (e) { if (e.auth) return gate('密钥不对，请重新输入'); main.textContent = ''; main.append(el('div', { class: 'card' }, '加载失败：' + e.message)); }
+}
+function gate(msg) { KEY = ''; sessionStorage.removeItem(SK); $('#app').hidden = true; $('#login').hidden = false; $('#msg').textContent = msg || ''; $('#key').value = ''; $('#key').focus(); }
+function enter() { $('#login').hidden = true; $('#app').hidden = false; show(cur); }
+for (const name of Object.keys(VIEWS)) $('#nav').append(el('button', { onclick: () => show(name) }, name));
+$('#refresh').onclick = () => show(cur);
+$('#quit').onclick = () => gate('');
+$('#lform').onsubmit = async ev => {
+  ev.preventDefault(); KEY = $('#key').value.trim(); if (!KEY) return;
+  try { await api('overview'); sessionStorage.setItem(SK, KEY); enter(); } catch (e) { $('#msg').textContent = e.auth ? '密钥不对' : e.message; }
+};
+KEY ? enter() : gate('');
+</script>
+</body>
+</html>

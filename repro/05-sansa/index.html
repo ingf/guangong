@@ -44,6 +44,7 @@ body.in .hud{opacity:1}
 #gate p b{display:block;font:600 clamp(20px,5.4vw,26px)/1.6 var(--song);color:#f3dba0;letter-spacing:.14em}
 #enter{margin-top:8px;cursor:pointer;font:clamp(20px,5.4vw,24px)/1 var(--kai);letter-spacing:.4em;padding:16px 26px 16px 38px;color:#f8e3b0;border:1px solid #c79b4e;background:linear-gradient(180deg,#8f1d17,#4d0b08);border-radius:2px;box-shadow:0 0 0 4px #150906,0 0 0 5px #c79b4e66,0 10px 30px #000;transition:opacity .5s,filter .2s}
 #enter[disabled]{opacity:.35;cursor:default}
+.acct{min-height:1.6em;text-align:center;font:13px/1.6 var(--song);letter-spacing:.12em;color:#a58a58}.acct:empty{display:none}.acct a{color:#e9c98a;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:6px 2px}.acct b{font-weight:600;color:#f3dba0}
 #enter:not([disabled]):hover{filter:brightness(1.25)}
 #load{height:18px;font:12px/18px var(--song);letter-spacing:.3em;color:#7d6a45}
 #card{position:fixed;inset:0;z-index:15;display:grid;place-items:center;background:#040201c0;opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 1.2s;backdrop-filter:blur(3px)}
@@ -148,18 +149,18 @@ body.in .hud{opacity:1}
 </div>
 <div id="rite"></div><div id="toast"></div>
 <div id="card"><div id="tie"><div class="body" id="tiebody"></div><div class="stamp">桃园<br>结义</div><button id="tieok">收下此帖</button></div></div>
-<div id="wish"><div id="wbox"><h3>许愿架</h3><div id="wform"><input id="win" maxlength="40" placeholder="写下一句心愿（40字以内）" autocomplete="off" enterkeyhint="done"><button id="wadd">挂上</button></div><div class="tier" id="wtier"></div><div id="wlist"></div><button id="wclose">返回</button></div></div>
+<div id="wish"><div id="wbox"><h3>许愿架</h3><div id="wform"><input id="win" maxlength="40" placeholder="写下一句心愿（40字以内）" autocomplete="off" enterkeyhint="done"><button id="wadd">挂上</button></div><div class="tier" id="wtier"></div><div id="wlist"></div><div class="acct"></div><button id="wclose">返回</button></div></div>
 <div id="lan"><div id="lbox"><h3>放孔明灯</h3><input id="lin" maxlength="24" placeholder="写在灯上的一句话（24字以内）" autocomplete="off" enterkeyhint="done">
  <div class="lab">灯 样</div><div class="tier" id="lsty"></div><div class="lab">放 法</div><div class="tier" id="lmode"></div>
  <div id="lfor"><label><input type="checkbox" id="lforck"> 为他人点 <small>+¥9.9</small></label><input id="lforn" maxlength="8" placeholder="为谁点，如：爸妈" autocomplete="off"></div>
- <div id="lnote"></div><div class="lrow"><button id="lclose">返回</button><button id="lgo">点灯</button></div></div></div>
+ <div id="lnote"></div><div class="acct"></div><div class="lrow"><button id="lclose">返回</button><button id="lgo">点灯</button></div></div></div>
 <div id="pay"><div id="pbox"><h3 id="ptit"></h3><div id="pdesc"></div><div id="pprice"></div><div id="pmsg"></div><button id="pwx"></button><button id="ptry">内测期间 · 免费体验一次</button><button id="pno">算了</button><div id="pfoot">线上祈愿 · 民俗体验，不涉及任何承诺</div></div></div>
 <div id="map"><div id="mbox"><svg id="msvg" viewBox="0 0 40 66"></svg><div id="mside"><h3>庙内地图</h3><div id="mleg"><span><i style="background:#ffd24a"></i>你</span><span><i style="background:#d0281c"></i>义兄弟</span><span>点地名 · 小人自己走过去</span></div><div id="mbro"></div><button id="mclose">收起</button></div></div></div>
 <div id="gate">
  <h2>忠义千秋 · 在线参拜</h2><h1>关帝庙</h1><div class="rule"></div>
  <p>阁下此来，名号<b id="gname"></b><span id="gttl"></span></p>
  <p id="gbro"></p>
- <button id="enter" disabled>入庙参拜</button><div id="load">正在起殿…</div>
+ <button id="enter" disabled>入庙参拜</button><div id="load">正在起殿…</div><div class="acct"></div>
 </div>
 <div id="err"></div>
 <script>
@@ -1402,7 +1403,7 @@ function actWish(){const k=begin('wish');if(k<0)return;run(async()=>{hint('前�
 // 接口地址：默认同源 /api；也可用 ?api=https://host 或 window.GUANDI_API 指定
 const API=(qs.get('api')||window.GUANDI_API||'').replace(/\/$/,'');let online=false,remoteLamps=[];
 const DID=(()=>{const K='guandi_did_v1',mk=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');try{let d=localStorage.getItem(K);if(!/^[a-zA-Z0-9-]{16,64}$/.test(d||'')){d=mk();localStorage.setItem(K,d);}return d;}catch(e){return mk();}})();
-async function apiCall(method,path,body){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
+async function apiCall(method,path,body,ms=6000){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);
  try{const r=await fetch(API+'/api'+path,{method,headers:{'Content-Type':'application/json','X-Device':DID},body:body?JSON.stringify(body):undefined,signal:ctl.signal});let data={};try{data=await r.json();}catch(e){}return{http:r.ok,status:r.status,data};}finally{clearTimeout(tm);}}
 const apiSend=(method,path,body)=>online?apiCall(method,path,body).catch(()=>null):Promise.resolve(null);
 // 发布前先让服务器审一遍文字（离线时跳过）
@@ -1412,7 +1413,30 @@ async function syncState(){try{const r=await apiCall('GET','/state');if(!r.http|
  // 别人的心愿和灯用真数据，不够时用示例补位
  const ws=d.wishes.filter(w=>!w.mine).map(w=>({t:String(w.t).slice(0,40),n:String(w.n||'').slice(0,24),d:ymd(w.ts),k:WTIER[w.k]?w.k:'wood'}));FAKEW.splice(0,FAKEW.length,...ws,...FAKEW0.slice(0,Math.max(0,16-ws.length)));if(wAtlas)redrawRack();
  const ls=d.lanterns.filter(l=>!l.mine&&LSTY[l.s]).map(l=>[String(l.t).slice(0,24),l.s]);FAKEL.splice(0,FAKEL.length,...ls,...FAKEL0.slice(0,Math.max(0,6-ls.length)));
- remoteLamps=d.lamps.filter(l=>!l.mine&&LSTY[l.s]);if(lanLight)hangLamps();}catch(e){}}
+ remoteLamps=d.lamps.filter(l=>!l.mine&&LSTY[l.s]);mergeMine(d.my);if(lanLight)hangLamps();}catch(e){}}
+// 登录后服务器会带回账号名下还在展示期的心愿和长明灯：本机没有的补进来（换设备、清过缓存的情况）
+function mergeMine(my){if(!my)return;let cw=0,cl=0;const near=(a,b)=>Math.abs(a-b)<12e4;
+ for(const w of my.wishes||[]){if(!w.id||myWishes.some(x=>x.id===w.id))continue;const lx=myWishes.find(x=>!x.id&&x.t===w.t&&near(x.ts,w.ts));cw=1;
+  if(lx)lx.id=w.id;else myWishes.push({t:String(w.t).slice(0,40),n:String(w.n||'').slice(0,24),d:ymd(new Date(+w.ts)),k:WTIER[w.k]?w.k:'wood',ts:+w.ts,f:w.f?1:0,id:w.id});}
+ if(cw){myWishes.sort((a,b)=>a.ts-b.ts);if(myWishes.length>30)myWishes.splice(0,myWishes.length-30);saveWishes();if(wAtlas)redrawRack();}
+ for(const l of my.lamps||[]){if(!l.id||!LSTY[l.s]||myLamps.some(x=>x.id===l.id))continue;const lx=myLamps.find(x=>!x.id&&x.t===l.t&&x.s===l.s&&near(x.ts,l.ts));cl=1;
+  if(lx)lx.id=l.id;else myLamps.push({t:String(l.t).slice(0,24),s:l.s,f:String(l.f||'').slice(0,8),ts:+l.ts,d:Math.max(1,Math.round((l.exp-l.ts)/DAY)),id:l.id});}
+ if(cl){myLamps.sort((a,b)=>a.ts-b.ts);if(myLamps.length>12)myLamps.splice(0,myLamps.length-12);saveLamps();}}
+/* ---------- 登录：数字文博授权登录。跳到登录页，成功后带 ?sz_t=<token>_<uid> 回到本页，交给服务器校验并建立会话 ---------- */
+// 会话存在 cookie 里，所以只在页面和接口同源时提供登录；不登录也能照常参拜，登录后心愿和长明灯跟着账号走
+const LOGIN_URL='https://h5.shuziwenbo.cn/login';let user=null,canLogin=false,loginMsg='';
+function loginGo(){const u=new URL(location.href);u.searchParams.delete('sz_t');location.href=LOGIN_URL+'?from=modou&target='+encodeURIComponent(u.href);}
+async function logout(){try{await apiCall('POST','/logout');}catch(e){}user=null;loginMsg='';acctUI();toast('已退出登录');}
+function acctUI(){document.querySelectorAll('.acct').forEach(el=>{el.textContent='';if(!canLogin)return;const a=document.createElement('a');
+ if(user){const b=document.createElement('b');b.textContent=user.nickname||'文博用户';el.append('已登录 · ',b,'　',a);a.textContent='退出';a.onclick=logout;}
+ else{a.textContent=loginMsg?'重新登录':'登录';a.onclick=loginGo;el.append(loginMsg?loginMsg+'　':'',a,loginMsg?'':' 后，换设备也能找回心愿和长明灯');}});}
+async function initLogin(){const szT=qs.get('sz_t');if(szT){qs.delete('sz_t');const u=new URL(location.href);u.searchParams.delete('sz_t');try{history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}}
+ if(API)return;
+ // 刚起殿时页面很忙，请求可能超时，所以最多试三次；登录要等服务器去校验，超时放宽
+ for(let i=0;i<3;i++){try{
+  if(szT){const r=await apiCall('POST','/login',{sz_t:szT},15000);if(r.http&&r.data.user){user=r.data.user;canLogin=true;toast('登录成功 · '+(user.nickname||''));break;}if(r.status===404)break;if(r.status<500){canLogin=true;loginMsg=r.data.error||'登录没有成功';break;}}
+  else{const r=await apiCall('GET','/me',null,10000);if(r.http&&'user'in r.data){canLogin=true;user=r.data.user||null;break;}if(r.status===404)break;}}catch(e){}await sleep(2500);}
+ if(szT&&!user&&!loginMsg){canLogin=true;loginMsg='登录没有成功';}acctUI();}
 /* ---------- 假付费：弹窗照常展示价格，点支付只记意向，可免费体验一次 ---------- */
 // 记录在本机 guandi_pay_v1：{i 项目, p 价格, a show|pay|trial|cancel, ts}；?paylog 打开时在控制台汇总
 const PKEY='guandi_pay_v1';let payLog=[];try{const a=JSON.parse(localStorage.getItem(PKEY)||'[]');if(Array.isArray(a))payLog=a.slice(-500);}catch(e){}
@@ -1489,7 +1513,7 @@ const FAKEL=[['爸妈身体健康','paper'],['生意兴隆','gold'],['一家平�
 const LAMP_SLOTS=[-1.45,1.45,-4.9,4.9,-9,9].map(x=>[x,4.05,13.7]);   // 先挂正门两侧
 let lanSty='paper',lanMode='fly',lanFly=[],lanTexC={},lanLight=null,lampG=[],myLamps=[],nextAmb=0;
 try{const a=JSON.parse(localStorage.getItem(LPKEY)||'[]');if(Array.isArray(a))myLamps=a.filter(l=>l&&typeof l.t==='string'&&LSTY[l.s]).slice(-12);}catch(e){}
-const lampAlive=l=>Date.now()-l.ts<l.d*DAY;
+const lampAlive=l=>Date.now()-l.ts<l.d*DAY,saveLamps=()=>{try{localStorage.setItem(LPKEY,JSON.stringify(myLamps));}catch(e){}};
 const lanFree=()=>{try{const o=JSON.parse(localStorage.getItem(LKEY)||'{}');return o.day!==new Date().toDateString();}catch(e){return true;}};
 const lanUse=()=>{try{localStorage.setItem(LKEY,JSON.stringify({day:new Date().toDateString()}));}catch(e){}};
 function lanTex(sty,text,forN){const key=sty+'|'+text+'|'+(forN||'');if(lanTexC[key])return lanTexC[key];const S=LSTY[sty],[c,g]=cv(512,256);
@@ -1550,7 +1574,7 @@ function lanPanel(k){lanUI();$('#lan').classList.add('show');
   if(hero.tok!==k)return;$('#lan').classList.remove('show');$('#lin').value='';$('#lin').blur();run(()=>lightLantern({...o,t},k),k);};}
 function actLantern(){const k=begin('lantern');if(k<0)return;run(async()=>{hint('前往放灯台……');await GO(hero,k,LT.x,LT.z+1.7);hero.hT=Math.PI;await WT(hero,k,.4);hint('在灯上写一句话 · 点灯');lanPanel(k);},k);}
 async function lightLantern(o,k){const ok=()=>hero.tok===k,fx=hero.x,fz=hero.z-.75,L0=mkLantern(o.sty,o.t,o.forN,.12),g=L0.g;L0.fm.opacity=0;g.position.set(fx,1.25,fz);g.scale.setScalar(.01);scene.add(g);
- if(!o.p||o.extra)lanUse();apiSend('POST','/lanterns',{text:o.t,name:me.str,style:o.sty,mode:o.mode,forName:o.forN});
+ if(!o.p||o.extra)lanUse();o.sent=apiSend('POST','/lanterns',{text:o.t,name:me.str,style:o.sty,mode:o.mode,forName:o.forN});
  const paid=LSTY[o.sty].p>0,sc=paid?1.15:1,C=FXC[o.sty];hero.t.arms=1;tp.cine=cine([fx+2.4,1.5,fz+3.4],[fx,1.5,fz],40);tw(.7,q=>g.scale.setScalar(Math.max(.01,q*sc)),eout);await WT(hero,k,.9);
  hint('点燃灯芯……');play(sQing,660,.4);await tw(1.8,q=>{L0.mat.emissiveIntensity=.15+q*.95;L0.fm.opacity=q;lanLight.intensity=q*3;lanLight.position.set(fx,1.1,fz);openPets(L0,q);if(paid&&Math.random()<.5)spark(fx+R(-.4,.4),1.2+R(-.3,.4),fz+R(-.4,.4),0,R(.2,.6),0,C,R(.6,1.2),.05,.96);});if(!ok()){scene.remove(g);lanLight.intensity=0;throw 0;}
  const d=new Date(),fly=o.mode==='fly',days=LMODE[o.mode].d;
@@ -1562,7 +1586,7 @@ async function lightLantern(o,k){const ok=()=>hero.tok===k,fx=hero.x,fz=hero.z-.
  else{hint('请长明灯入殿檐下……');const mine=myLamps.filter(lampAlive).length,slot=LAMP_SLOTS[Math.min(mine,LAMP_SLOTS.length-1)%LAMP_SLOTS.length],x0=g.position.x,y0=g.position.y,z0=g.position.z;
   tp.cine=cine([slot[0]*.6,2.4,slot[2]+10],[slot[0],slot[1]+.4,slot[2]],46);
   await tw(4,q=>{if(!ok())return;g.position.set(mix(x0,slot[0],q),mix(y0,slot[1],q)+Math.sin(q*Math.PI)*1.6,mix(z0,slot[2],q));lanLight.position.copy(g.position);lanLight.intensity=3*(1-q);for(let j=0;j<3;j++)spark(g.position.x+R(-.2,.2),g.position.y-.3+R(-.2,.2),g.position.z+R(-.2,.2),R(-.2,.2),R(-.4,.1),R(-.2,.2),C,R(.8,1.6),-.3,.96);});if(!ok()){scene.remove(g);lanLight.intensity=0;throw 0;}
-  myLamps.push({t:o.t,s:o.sty,f:o.forN||'',ts:d.getTime(),d:days});if(myLamps.length>12)myLamps.shift();try{localStorage.setItem(LPKEY,JSON.stringify(myLamps));}catch(e){}
+  {const nl={t:o.t,s:o.sty,f:o.forN||'',ts:d.getTime(),d:days,id:0};myLamps.push(nl);if(myLamps.length>12)myLamps.shift();saveLamps();Promise.resolve(o.sent).then(r=>{if(r&&r.http&&r.data.id){nl.id=r.data.id;saveLamps();}});}
   scene.remove(g);hangLamps();play(sBell,.45);rite('长明灯',`檐下常亮 · ${days>=365?'一年':days+' 日'}`);
   burst(slot[0],slot[1],slot[2]+.2,C,days>=365?220:130,3.4,2);skyWord('長明',C,slot[0],slot[1]+1.3,slot[2]+2.4,days>=365?2:1.7);glory(days>=365?1.2:.8);if(days>=365)pillar(slot[0],0,slot[2]+2.4,C,30,4.2);await WT(hero,k,3.2);}
  lanLight.intensity=0;tp.cine=null;hero.t.arms=0;st.lan=(st.lan||0)+1;
@@ -1703,7 +1727,7 @@ try{
  if(sworn)sworn.bros.forEach(b=>{const n=mkChar({full:b.n.full,zi:b.n.zi,ttl:b.n.ttl||'',str:`${b.n.full} 字${b.n.zi}`},false,b.look);npcs.push(n);setBro(n,b.rel==='义兄'?'义兄':'义弟');
   let p=null;for(let q=0;q<40&&!p;q++){const a=R(0,6.283),r=R(5,9),x=hero.x+Math.sin(a)*r,z=hero.z+Math.cos(a)*r;if(navFree(x,z))p=[x,z];}if(!p)p=rndYard();n.x=p[0];n.z=p[1];n.h=angTo(n,hero);n.greetT=1e9;npcLife(n,null);});
  for(let i=0;i<Math.max(0,NN-BRO.length);i++){const n=mkChar(mkName(),false);npcs.push(n);const a=FIRST[i%FIRST.length];if(a==='kneel'||a==='hall'||a==='incH'){n.x=R(-7,7);n.z=R(6,10);n.h=Math.PI;}else{const p=rndYard();n.x=p[0];n.z=p[1];n.h=R(0,6.28);}npcLife(n,a);}
- resize();bindInput();renderer.compile(scene,camera);frame();syncState();setInterval(syncState,90000);
+ resize();bindInput();renderer.compile(scene,camera);frame();initLogin().then(syncState);setInterval(syncState,90000);
 }catch(e){console.error(e);fail('起殿失败：'+(e&&e.message||e));return;}
 $('#load').textContent='山门已开';const eb=$('#enter');eb.disabled=false;
 const enter=()=>{if(st.entered)return;st.entered=true;audioInit();$('#gate').classList.add('gone');document.body.classList.add('in');hint();toast(`${me.ttl} · ${me.str} 入庙`,4200);play(sBell,.45);
@@ -1711,7 +1735,7 @@ const enter=()=>{if(st.entered)return;st.entered=true;audioInit();$('#gate').cla
  setTimeout(()=>{const o=myWishes.filter(w=>!w.f&&wAlive(w)&&Date.now()-w.ts>7*DAY).sort((a,b)=>a.ts-b.ts)[0];if(o)toast(`你 ${Math.floor((Date.now()-o.ts)/DAY)} 天前许的愿「${o.t.slice(0,10)}」，如愿了吗？去许愿架看看`,7000);},5200);
  if(qs.has('paylog'))console.table(paySummary());};
 eb.addEventListener('click',enter);
-window.__t={st,tp,enter,scene,camera,renderer,L,me,fated,statue,tweens,chars,npcs,get hero(){return hero;},actBow,actIncense,actQian,actSalute,actCtx,walkTo,cancel,CU,SPOTS,OBS,QIAN,simJiao,wineCups,get stream(){return stream;},jiao,actJiao,actWine,actWish,get myWishes(){return myWishes;},syncState,DID,get online(){return online;},FAKEW,FAKEL,actLantern,lightLantern,paywall,paySummary,get payLog(){return payLog;},get lanFly(){return lanFly;},get myLamps(){return myLamps;},LT,LAMP_SLOTS,ATT,BRO,NAV,PLACES,SG,navPath,navTo,navFree,goTo,openMap,get sworn(){return sworn;},get mapOn(){return mapOn;},JKEY};window.__ready=true;
+window.__t={st,tp,enter,scene,camera,renderer,L,me,fated,statue,tweens,chars,npcs,get hero(){return hero;},actBow,actIncense,actQian,actSalute,actCtx,walkTo,cancel,CU,SPOTS,OBS,QIAN,simJiao,wineCups,get stream(){return stream;},jiao,actJiao,actWine,actWish,get myWishes(){return myWishes;},syncState,DID,get online(){return online;},get user(){return user;},get myLamps(){return myLamps;},loginGo,FAKEW,FAKEL,actLantern,lightLantern,paywall,paySummary,get payLog(){return payLog;},get lanFly(){return lanFly;},get myLamps(){return myLamps;},LT,LAMP_SLOTS,ATT,BRO,NAV,PLACES,SG,navPath,navTo,navFree,goTo,openMap,get sworn(){return sworn;},get mapOn(){return mapOn;},JKEY};window.__ready=true;
 if(qs.has('auto'))enter();
 })();
 </script>
